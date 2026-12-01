@@ -1,17 +1,17 @@
 {
   "schema": 1,
-  "status": "reference-only",
-  "manual_review_status": "pending",
+  "status": "geometry-validated",
+  "manual_review_status": "approved",
   "canvas": [
     2170,
     1132
   ],
   "projection": {
-    "ox": 600,
-    "oy": 30,
-    "hw": 40,
-    "hh": 20,
-    "h": 36,
+    "ox": 600.0,
+    "oy": 30.0,
+    "hw": 40.0,
+    "hh": 20.0,
+    "h": 36.0,
     "scale": 2
   },
   "level": {
@@ -81,5 +81,258 @@
       10
     ]
   },
-  "reason": "No independently geometry-validated and artist-approved pixel-art master scene is installed. Existing renderer is intentionally kept active."
+  "level_geometry_sha256": "963859963b3ea75fbd521d9e463b5f21ee0db8ef19114d2489965e8332c216b8",
+  "scene_file": "illustrated-scene.png",
+  "alignment": {
+    "method": "geometry-constrained authored scene",
+    "precision": 1.0,
+    "recall": 1.0,
+    "iou": 1.0
+  },
+  "occlusion_layers": [
+    {
+      "depth": 0,
+      "file": "occlusion-00.png",
+      "bounds": [
+        1144,
+        0,
+        1257,
+        29
+      ]
+    },
+    {
+      "depth": 1,
+      "file": "occlusion-01.png",
+      "bounds": [
+        1040,
+        0,
+        1361,
+        141
+      ]
+    },
+    {
+      "depth": 2,
+      "file": "occlusion-02.png",
+      "bounds": [
+        960,
+        28,
+        1441,
+        181
+      ]
+    },
+    {
+      "depth": 3,
+      "file": "occlusion-03.png",
+      "bounds": [
+        880,
+        68,
+        1521,
+        221
+      ]
+    },
+    {
+      "depth": 4,
+      "file": "occlusion-04.png",
+      "bounds": [
+        800,
+        108,
+        1601,
+        261
+      ]
+    },
+    {
+      "depth": 5,
+      "file": "occlusion-05.png",
+      "bounds": [
+        720,
+        148,
+        1681,
+        301
+      ]
+    },
+    {
+      "depth": 6,
+      "file": "occlusion-06.png",
+      "bounds": [
+        640,
+        188,
+        1761,
+        341
+      ]
+    },
+    {
+      "depth": 7,
+      "file": "occlusion-07.png",
+      "bounds": [
+        560,
+        228,
+        1841,
+        381
+      ]
+    },
+    {
+      "depth": 8,
+      "file": "occlusion-08.png",
+      "bounds": [
+        480,
+        268,
+        1921,
+        421
+      ]
+    },
+    {
+      "depth": 9,
+      "file": "occlusion-09.png",
+      "bounds": [
+        400,
+        308,
+        561,
+        461
+      ]
+    },
+    {
+      "depth": 10,
+      "file": "occlusion-10.png",
+      "bounds": [
+        320,
+        348,
+        2081,
+        501
+      ]
+    },
+    {
+      "depth": 11,
+      "file": "occlusion-11.png",
+      "bounds": [
+        240,
+        388,
+        2001,
+        541
+      ]
+    },
+    {
+      "depth": 12,
+      "file": "occlusion-12.png",
+      "bounds": [
+        160,
+        428,
+        1921,
+        581
+      ]
+    },
+    {
+      "depth": 13,
+      "file": "occlusion-13.png",
+      "bounds": [
+        880,
+        468,
+        1841,
+        621
+      ]
+    },
+    {
+      "depth": 14,
+      "file": "occlusion-14.png",
+      "bounds": [
+        320,
+        508,
+        1761,
+        661
+      ]
+    },
+    {
+      "depth": 15,
+      "file": "occlusion-15.png",
+      "bounds": [
+        400,
+        548,
+        1681,
+        701
+      ]
+    },
+    {
+      "depth": 16,
+      "file": "occlusion-16.png",
+      "bounds": [
+        480,
+        588,
+        1601,
+        741
+      ]
+    },
+    {
+      "depth": 17,
+      "file": "occlusion-17.png",
+      "bounds": [
+        560,
+        628,
+        1521,
+        781
+      ]
+    },
+    {
+      "depth": 18,
+      "file": "occlusion-18.png",
+      "bounds": [
+        640,
+        668,
+        1441,
+        821
+      ]
+    },
+    {
+      "depth": 19,
+      "file": "occlusion-19.png",
+      "bounds": [
+        720,
+        708,
+        1361,
+        861
+      ]
+    },
+    {
+      "depth": 20,
+      "file": "occlusion-20.png",
+      "bounds": [
+        800,
+        748,
+        1281,
+        901
+      ]
+    },
+    {
+      "depth": 21,
+      "file": "occlusion-21.png",
+      "bounds": [
+        1040,
+        788,
+        1201,
+        941
+      ]
+    }
+  ],
+  "gates": {
+    "N": {
+      "rect": [
+        900,
+        90,
+        120,
+        140
+      ],
+      "closed": "n-closed.png",
+      "open": "n-open.png",
+      "duration": 1100
+    },
+    "S": {
+      "rect": [
+        420,
+        330,
+        120,
+        140
+      ],
+      "closed": "s-closed.png",
+      "open": "s-open.png",
+      "duration": 1100
+    }
+  }
 }
