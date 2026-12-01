@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "status": "geometry-validated",
-  "manual_review_status": "approved",
+  "manual_review_status": "preview",
   "canvas": [
     2170,
     1132
