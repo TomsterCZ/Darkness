@@ -65,6 +65,8 @@ const skin=window.DungeonVisual.createRenderer(g,LEVEL,images,projection);
 // A registered, single-scene illustration replaces all procedural masonry
 // ONLY after an independent geometry audit and human visual approval.
 // The current proven puzzle and visual fallback remain untouched.
+// Add ?art=preview to review unapproved full-scene artwork without replacing
+// the public default. The gameplay tilemap is identical in both modes.
 let authored=null,illustrationState="loading";
 window.DarknessIllustrated.loadRegistered(LEVEL,projection).then(a=>{
   authored=a;illustrationState="approved";
