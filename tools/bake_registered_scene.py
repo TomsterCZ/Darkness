@@ -205,7 +205,7 @@ def main():
     world={k:level.get(k) for k in FIELDS}
     raw=json.dumps(dict(world=world,projection=p),sort_keys=True,separators=(',',':')).encode()
     manifest=dict(schema=1,status='geometry-validated',
-                  manual_review_status='approved',
+                  manual_review_status='preview',
                   canvas=list(SIZE),projection=p,level=world,
                   level_geometry_sha256=hashlib.sha256(raw).hexdigest(),
                   scene_file='illustrated-scene.png',
