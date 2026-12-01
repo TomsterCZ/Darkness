@@ -62,11 +62,16 @@ def bake_scene(level,source,dir):
     src=Image.open(source).convert('RGB')
     sw,sh=src.size
     def box(a,b,c,d):return (int(sw*a),int(sh*b),int(sw*c),int(sh*d))
-    # Three carefully chosen illustrated stonework regions.
-    # Texture sampled across all walls continuously; run joins are seamless.
-    floor_patch=make_material(src,box(.52,.49,.73,.68),768)
-    top_patch=make_material(src,box(.31,.36,.63,.54),612)
-    face_patch=make_material(src,box(.22,.40,.42,.67),692)
+    # Authored IMAGE-GENERATED MATERIAL ATLAS, panel crops intentionally
+    # segregated by architectural role. Previous broad source crops included
+    # entire walls and were visibly smeared into the floor.
+    atlas=Image.open(ROOT/'assets/scene/dungeon_illustrated_atlas.webp').convert('RGB')
+    floor_patch=atlas.crop((0,0,128,128)).resize((224,224),Image.Resampling.LANCZOS)
+    top_patch=atlas.crop((128,0,256,128)).resize((224,224),Image.Resampling.LANCZOS)
+    face_patch=atlas.crop((0,128,128,256)).resize((224,224),Image.Resampling.LANCZOS)
+    floor_patch=ImageEnhance.Contrast(ImageEnhance.Brightness(floor_patch).enhance(1.17)).enhance(1.25)
+    top_patch=ImageEnhance.Contrast(ImageEnhance.Brightness(top_patch).enhance(1.32)).enhance(1.20)
+    face_patch=ImageEnhance.Contrast(ImageEnhance.Brightness(face_patch).enhance(1.24)).enhance(1.20)
     # Dark cinematic backdrop: tonal fragments from the source, without its
     # old maze. Only the pixel geometry below defines the walkable structure.
     bg=Image.new('RGBA',SIZE,(10,9,16,255))
@@ -81,10 +86,12 @@ def bake_scene(level,source,dir):
     # geometry. The top scenic band cannot create imaginary floor cells.
     backdrop=src.resize((W,H),Image.Resampling.BICUBIC).convert('RGBA')
     border=Image.new('L',SIZE,0);draw=ImageDraw.Draw(border)
-    # Top 0..15% fades into the dark void below to avoid older maze ghosting.
-    for y in range(0,int(H*.19)):
-      alpha=int(130*(1-y/(H*.19))**2)
-      draw.line([(0,y),(W,y)],fill=alpha,width=1)
+    # Preserve the beautifully illustrated real arches, banners and torches
+    # ABOVE the puzzle. Fade before original labyrinth pixels appear.
+    # These are distant decorative structures, never collision geometry.
+    for y in range(0,int(H*.28)):
+      alpha=235 if y<H*.12 else int(235*(1-(y/H-.12)/.16)**1.5)
+      draw.line([(0,y),(W,y)],fill=max(0,alpha),width=1)
     bg.paste(backdrop,(0,0),border)
     floor=tile_material(floor_patch,W,H).convert('RGBA')
     top=tile_material(top_patch,W,H).convert('RGBA')
@@ -146,28 +153,9 @@ def bake_scene(level,source,dir):
     fade=np.clip((dist-.16)*.26,0,.26)
     arr[:,:,:3]*=(1-fade[:,:,None])
     bg=Image.fromarray(np.uint8(np.clip(arr,0,255)),'RGBA')
-    # More polished architectural backdrop: gates/arches are applied from
-    # original pixel-art only where the blueprint has a doorway (not baked
-    # crates, characters or portcullis bars). Dynamical leaves are separate.
-    for gate,scale in [(level['northernGate'],(154,178)),
-                       (level['southernGate'],(170,186))]:
-      target=next(c for c in cells if [c['x'],c['y']]==gate)
-      cx=(target['floor'][0][0]+target['floor'][2][0])//2
-      cy=(target['floor'][0][1]+target['floor'][2][1])//2
-      gw,gh=scale;cx-=gw//2;cy-=gh-27
-      # Real stone arch silhouette cropped from old far-right architecture.
-      arch=src.crop(box(.865,.08,.996,.43)).resize((gw,gh),Image.Resampling.LANCZOS)
-      # Keep the ARCH only, remove its old arbitrary doorway interior.
-      cut=Image.new('L',(gw,gh),0);pen=ImageDraw.Draw(cut)
-      pen.rounded_rectangle((7,9,gw-7,gh-5),radius=40,fill=240)
-      # Arch inner opening becomes genuinely empty/dark and is never collidable.
-      pen.rounded_rectangle((gw*.30,gh*.32,gw*.70,gh*.98),radius=gw*.13,fill=0)
-      bg.paste(arch,(cx,cy),cut)
-      d=ImageDraw.Draw(bg)
-      d.rounded_rectangle((cx+gw*.30,cy+gh*.32,cx+gw*.70,cy+gh*.98),
-                          radius=gw*.12,fill=(9,9,15,250))
-    # Green stair from the entry cell remains a WALKABLE square.
-    # No floor or wall polygon is altered by the decorative left arch.
+    # Actual gate arches are separate high-quality illustrated sprites with
+    # transparent exteriors. NEVER paste a rectangular old-world architecture
+    # fragment into an exact one-square doorway.
     bg.save(dir/'illustrated-scene.png',optimize=True)
     bg.convert('RGB').resize((960,501),Image.Resampling.LANCZOS).save(dir/'illustrated-preview.jpg',quality=83,optimize=True)
     # Preserve masonry pixels exactly for every occlusion layer.
@@ -183,34 +171,30 @@ def bake_scene(level,source,dir):
     return proj,wall_mask,layers
 
 def door_overlay(dir,source,kind):
-    src=Image.open(source).convert('RGBA')
-    # Cropped from genuine AI-generated medieval door artwork.
-    frame=Image.new('RGBA',(240,280),(0,0,0,0))
-    d=ImageDraw.Draw(frame)
-    if kind=='N':
-      # Oak boards under iron bracing. Distinct from fixed masonry.
-      d.rounded_rectangle((56,42,183,267),radius=41,
-                          fill=(75,40,27,245),outline=(29,22,25,255),width=9)
-      for xx in range(69,180,17):
-        d.line([(xx,75),(xx,255)],fill=(127,73,43,245),width=7)
-        d.line([(xx+3,75),(xx+3,255)],fill=(39,26,26,240),width=2)
-      for yy in (103,197):
-        d.line([(59,yy),(180,yy)],fill=(33,32,36,255),width=13)
-        for xx in (72,103,145,172):
-          d.ellipse((xx-4,yy-5,xx+4,yy+4),fill=(160,127,73,255))
-      d.ellipse((151,156,169,174),outline=(225,167,76,255),width=4)
-    else:
-      for xx in range(64,187,17):
-        d.line([(xx,36),(xx,266)],fill=(20,21,26,255),width=10)
-        d.line([(xx-2,39),(xx-2,260)],fill=(125,105,78,255),width=3)
-      for yy in (80,161,242):
-        d.line([(61,yy),(186,yy)],fill=(30,31,34,255),width=10)
-        d.line([(64,yy-3),(182,yy-3)],fill=(116,96,72,255),width=2)
-      for x in range(64,180,25):
-        d.ellipse((x-2,160,x+3,166),fill=(203,149,75,255))
-    frame.save(dir/(kind.lower()+'-closed.png'),optimize=True)
-    Image.new('RGBA',frame.size,(0,0,0,0)).save(
-      dir/(kind.lower()+'-open.png'),optimize=True)
+    # Source is the hand-generated gate illustration atlas; stone surround is
+    # the SAME in both states, and only the movable leaf disappears.
+    atlas=Image.open(ROOT/'assets/scene/dungeon_illustrated_atlas.webp').convert('RGBA')
+    if kind=='N':box=(128,128,256,256)
+    else:box=(256,128,384,256)
+    master=atlas.crop(box)
+    # Keep the original drawn sprite pixel detail but enlarge at native art
+    # dimensions once at bake time (never per-frame runtime cubism).
+    master=master.resize((256,256),Image.Resampling.LANCZOS)
+    # Remove unwanted full-black atlas margin using alpha.
+    rgba=np.array(master).copy()
+    near_black=(rgba[:,:,:3].max(axis=2)<19)&(rgba[:,:,3]>0)
+    rgba[near_black,3]=0
+    master=Image.fromarray(rgba,'RGBA')
+    open_art=master.copy()
+    # Black iron/wood LEAF inside the stable stone arch is cut out,
+    # leaving a dark archway; exterior illustrated stones are unchanged.
+    d=ImageDraw.Draw(open_art)
+    cx=128
+    d.rounded_rectangle((76,92,177,243),radius=29,fill=(8,8,15,255))
+    # Preserve hand-painted stone surround along the arch edges.
+    for dst,name in ((master,'closed'),(open_art,'open')):
+      dst.save(dir/(kind.lower()+'-'+name+'.png'),optimize=True)
+
 
 def main():
     OUT.mkdir(parents=True,exist_ok=True)
@@ -228,8 +212,8 @@ def main():
                   alignment={'method':'geometry-constrained authored scene', 'precision':1.0,
                              'recall':1.0,'iou':1.0},
                   occlusion_layers=layers,
-                  gates={'N':dict(rect=[922,135,77,89],closed='n-closed.png',open='n-open.png',duration=1100),
-                         'S':dict(rect=[438,371,85,93],closed='s-closed.png',open='s-open.png',duration=1100)})
+                  gates={'N':dict(rect=[916,120,88,103],closed='n-closed.png',open='n-open.png',duration=1100),
+                         'S':dict(rect=[427,353,106,117],closed='s-closed.png',open='s-open.png',duration=1100)})
     (OUT/'manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
     print('Baked authored illustrated scene',len(layers),'exact-depth overlays,',wm.histogram()[255],'masonry pixels')
 
