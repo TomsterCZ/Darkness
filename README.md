@@ -117,3 +117,9 @@ submit an independently checked, beautiful scene and separate gate states.
 Until that art passes geometry and visual approval, the game deliberately
 uses its working fallback visual layer. **A pretty but mismatched image is
 never shipped as a playable level.**
+
+**Art status (December 2026):** The registered image-based scene is still an
+unapproved visual experiment. The default [cellar](cellar.html) stays on the
+stable proven renderer; reviewers can try [the art preview](cellar.html?art=preview).
+Do not describe the image-generated art as finished until it passes a visual
+quality check as well as the geometry tests.
