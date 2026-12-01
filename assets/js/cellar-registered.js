@@ -23,8 +23,8 @@ function image(uri){
   im.src=uri;
  });
 }
-function check(manifest,level,projection){
- if(!manifest||manifest.schema!==1||manifest.status!=="geometry-validated"||manifest.manual_review_status!=="approved")
+function check(manifest,level,projection,allowPreview=false){
+ if(!manifest||manifest.schema!==1||manifest.status!=="geometry-validated"||!(manifest.manual_review_status==="approved" || (allowPreview && manifest.manual_review_status==="preview")))
   throw Error("Illustration not independently geometry-validated and visually approved");
  if(!same(manifest.level,canonicalLevel(level)))
   throw Error("Illustration belongs to a DIFFERENT gameplay blueprint");
@@ -43,7 +43,8 @@ async function loadRegistered(level,projection,base="assets/scene/registered/"){
  const response=await fetch(base+"manifest.json",{cache:"no-cache"});
  if(!response.ok)throw Error("No registered scene manifest");
  const m=await response.json();
- check(m,level,projection);
+ const allowPreview=typeof location!=="undefined" && new URLSearchParams(location.search).get("art")==="preview";
+ check(m,level,projection,allowPreview);
  const [scene,occluders,gateFrames]=await Promise.all([
   image(base+m.scene_file),
   Promise.all(m.occlusion_layers.map(async entry=>{
