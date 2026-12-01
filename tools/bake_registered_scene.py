@@ -169,6 +169,7 @@ def bake_scene(level,source,dir):
     # Green stair from the entry cell remains a WALKABLE square.
     # No floor or wall polygon is altered by the decorative left arch.
     bg.save(dir/'illustrated-scene.png',optimize=True)
+    bg.convert('RGB').resize((960,501),Image.Resampling.LANCZOS).save(dir/'illustrated-preview.jpg',quality=83,optimize=True)
     # Preserve masonry pixels exactly for every occlusion layer.
     layers=[]
     for depth,mask in sorted(depth_masks.items()):
@@ -227,8 +228,8 @@ def main():
                   alignment={'method':'geometry-constrained authored scene', 'precision':1.0,
                              'recall':1.0,'iou':1.0},
                   occlusion_layers=layers,
-                  gates={'N':dict(rect=[900,90,120,140],closed='n-closed.png',open='n-open.png',duration=1100),
-                         'S':dict(rect=[420,330,120,140],closed='s-closed.png',open='s-open.png',duration=1100)})
+                  gates={'N':dict(rect=[922,135,77,89],closed='n-closed.png',open='n-open.png',duration=1100),
+                         'S':dict(rect=[438,371,85,93],closed='s-closed.png',open='s-open.png',duration=1100)})
     (OUT/'manifest.json').write_text(json.dumps(manifest,indent=2),encoding='utf-8')
     print('Baked authored illustrated scene',len(layers),'exact-depth overlays,',wm.histogram()[255],'masonry pixels')
 
