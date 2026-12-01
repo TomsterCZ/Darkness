@@ -9,6 +9,7 @@ on:
       - 'assets/js/**'
       - 'assets/props/dungeon_illustrated_gates.webp'
       - 'assets/scene/dungeon_illustrated_atlas.webp'
+      - 'assets/scene/registered/**'
       - 'tools/test_cellar_browser.py'
       - '.github/workflows/test-cellar-browser.yml'
   workflow_dispatch:
