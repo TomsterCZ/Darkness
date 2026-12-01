@@ -28,7 +28,7 @@ with sync_playwright() as p:
     assert size==[2170,1132],f"Expected 4x pixel area, got {size}"
     page.wait_for_function("window.__darknessCellar.artState !== 'loading'",timeout=20000)
     visual_mode=page.evaluate("window.__darknessCellar.artState")
-    assert visual_mode=="approved" or visual_mode.startswith("fallback:"),visual_mode
+    assert visual_mode=="approved", "Full illustrated scene did not load: "+visual_mode
     page.wait_for_timeout(1200)
     page.screenshot(path=str(OUT/"cellar_illustrated.png"),full_page=True,animations="disabled")
     state=page.evaluate("""() => ({
