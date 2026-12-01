@@ -28,9 +28,16 @@ with sync_playwright() as p:
     assert size==[2170,1132],f"Expected 4x pixel area, got {size}"
     page.wait_for_function("window.__darknessCellar.artState !== 'loading'",timeout=20000)
     visual_mode=page.evaluate("window.__darknessCellar.artState")
-    assert visual_mode=="approved", "Full illustrated scene did not load: "+visual_mode
+    assert visual_mode.startswith("fallback:"), "Unapproved draft must never replace default: "+visual_mode
     page.wait_for_timeout(1200)
     page.screenshot(path=str(OUT/"cellar_illustrated.png"),full_page=True,animations="disabled")
+    page.goto(URL+"/cellar.html?art=preview",wait_until="networkidle",timeout=60000)
+    page.wait_for_function("window.__darknessCellar.artState !== 'loading'",timeout=20000)
+    art=page.evaluate("window.__darknessCellar.artState")
+    assert art=="approved", "Explicit art preview cannot load: "+art
+    page.screenshot(path=str(OUT/"cellar_art_preview.png"),full_page=True,animations="disabled")
+    page.goto(URL+"/cellar.html",wait_until="networkidle",timeout=60000)
+    page.wait_for_function("window.__darknessCellar && window.__darknessCellar.level",timeout=20000)
     state=page.evaluate("""() => ({
       level: window.__darknessCellar.level.tiles.length + 'x' + window.__darknessCellar.level.tiles[0].length,
       player: window.__darknessCellar.state.player,
