@@ -2,7 +2,7 @@
 const L=JSON.parse(document.getElementById('artfirst-level').textContent), C=document.getElementById('game'),g=C.getContext('2d',{alpha:false}),W=L.width,H=L.height,S=2;g.setTransform(S,0,0,S,0,0);g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
 const K=p=>p[0]+','+p[1],same=(a,b)=>a[0]===b[0]&&a[1]===b[1],add=(p,d)=>[p[0]+d[0],p[1]+d[1]],sub=(p,d)=>[p[0]-d[0],p[1]-d[1]],F=new Set(L.floors.map(K)),Walls=new Set(L.walls.map(K)),Goals=new Set(L.goals.map(K)),D=[[0,1],[0,-1],[-1,0],[1,0]],B=new Set((L.blocked||[]).flatMap(([a,b])=>[K(a)+'>'+K(b),K(b)+'>'+K(a)]));
 const [OX,OY]=L.origin,[HW,HH]=L.basis;const base=p=>[OX+(p[1]-p[0])*HW,OY+(p[0]+p[1])*HH],proj=base;const inv=(x,y)=>[( (y-OY)/HH-(x-OX)/HW)/2,((y-OY)/HH+(x-OX)/HW)/2];
-const can=(a,b)=>F.has(K(a))&&F.has(K(b))&&!Walls.has(K(a))&&!Walls.has(K(b))&&Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])===1;
+const can=(a,b)=>F.has(K(a))&&F.has(K(b))&&!Walls.has(K(a))&&!Walls.has(K(b))&&Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])===1&&!B.has(K(a)+'>'+K(b));
 const load=src=>new Promise((resolve,reject)=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>reject(Error('Missing art: '+src));i.src=src;});
 // Use the SAME original sprites/animation paths as index.html. No hero is
 // extracted from a generated scene or baked into the background.
@@ -28,7 +28,7 @@ function pointer(ev){if(!ready||won||tween)return;let r=C.getBoundingClientRect(
  const ix=Math.floor(x),iy=Math.floor(y),index=iy*W+ix;
  if(ix>=0&&iy>=0&&ix<W&&iy<H&&stamp[index]===frameStamp){const n=owner[index];if(n>=0&&n<boxes.length){clickBox(n,[x,y]);return}}
  let best=null,dd=Infinity;for(let p of L.floors){if(Walls.has(K(p)))continue;let a=proj(p),v=Math.abs(x-a[0])/HW+Math.abs(y-a[1])/HH;if(v<dd){dd=v;best=p}}
- if(best&&dd<=1.02&&wallAt(x,y)<=proj(best)[1]+2)go(best);
+ if(best&&dd<=1&&wallAt(x,y)<=proj(best)[1]+2)go(best);
 }
 C.addEventListener('pointerdown',pointer);const keys={ArrowRight:[0,1],ArrowLeft:[0,-1],ArrowUp:[-1,0],ArrowDown:[1,0],d:[0,1],a:[0,-1],w:[-1,0],s:[1,0]};window.addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;if(keys[k]){e.preventDefault();enqueue(keys[k])}else if(k==='z'||k==='Backspace'){e.preventDefault();undo()}else if(k==='r'){reset()}else if(k==='m'){document.getElementById('sound').click()}});document.getElementById('undo').onclick=undo;document.getElementById('restart').onclick=reset;document.getElementById('again').onclick=reset;document.getElementById('sound').onclick=()=>{muted=!muted;if(audio)audio.muted=muted;else if(!muted)initAudio();document.getElementById('sound').textContent=muted?'♪':'♫';C.focus()};document.getElementById('back').onclick=()=>{try{if(parent!==window){parent.postMessage({type:'closeCellar'},'*');if(parent.document.getElementById('cellarFrame')){parent.document.getElementById('cellarFrame').remove();return}}}catch{}location.href='index.html'};
 // Static wall depth field from the actual traced cap and visible stone faces.
@@ -81,7 +81,7 @@ function compositeActor(o){const fr=o.fr,w=fr.w,h=fr.h;
  for(let iy=0;iy<h;iy++){let y=o.y+iy;for(let ix=0;ix<w;ix++){
   const j=iy*w+ix,x=o.x+ix;if(!fr.alpha[j])continue;
   if(x<0||x>=W||y<0||y>=H){out[4*j+3]=255;hidden++;continue;}
-  const i=y*W+x,z=depthOf(o,x,y);if(wallDepth[i]>z+1.5||(stamp[i]===frameStamp&&owner[i]!==o.id&&entityDepth[i]>z+.001)){out[4*j+3]=255;hidden++;}
+  const i=y*W+x,z=depthOf(o,x,y);if(wallDepth[i]>z+1.5||(stamp[i]===frameStamp&&owner[i]!==o.id&&(entityDepth[i]>z+.001||(Math.abs(entityDepth[i]-z)<=.001&&owner[i]>o.id)))){out[4*j+3]=255;hidden++;}
  }}
  if(hidden){maskCtx.putImageData(mask,0,0);actorCtx.globalCompositeOperation='destination-out';actorCtx.imageSmoothingEnabled=false;actorCtx.drawImage(maskCanvas,0,0,w*S,h*S);actorCtx.globalCompositeOperation='source-over';}
  g.drawImage(actorCanvas,o.x,o.y,w,h);return hidden;
@@ -103,7 +103,7 @@ function render(now){if(!ready){requestAnimationFrame(render);return}
  // Match the opening scene's character, including directional walk frames.
  // Idle motion remains deliberately restrained; no perpetual bouncing.
  const walking=tween&&t<1,dir=lastFacing<0?'walk_left':'walk_right';
- const f=walking?Math.floor(now/100)%10:(now%7000<6300?0:Math.min(9,Math.floor((now%7000-6300)/70)));
+ const f=walking?Math.min(9,Math.floor(t*10)):(now%7000<6300?0:Math.min(9,Math.floor((now%7000-6300)/70)));
  const him=walking?originalFrames[dir][f]:originalFrames.idle[f];
  const h=112,w=Math.round(h*him.naturalWidth/him.naturalHeight);
  items.push(actor('hero',q,frameFor(him,w,h,!walking&&lastFacing<0),boxes.length));
