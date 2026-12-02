@@ -702,7 +702,7 @@ function enterCellar() {
   hover.classList.remove('show');
   fadeAudio(bgm, bgm.volume, 0, 900); fadeAudio(bgmDark, bgmDark.volume, 0, 900);
   const f = document.createElement('iframe');
-  f.id = 'cellarFrame'; f.src = 'cellar.html'; f.title = 'Tajné sklepení';
+  f.id = 'cellarFrame'; f.src = 'cellar-artfirst.html'; f.title = 'Tajné sklepení';
   f.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;z-index:50;opacity:0;transition:opacity .8s;background:#070507';
   f.addEventListener('load', () => { f.style.opacity = '1'; try { f.contentWindow.focus(); } catch (e) {} setTimeout(() => { bgm.pause(); bgmDark.pause(); }, 950); });
   document.querySelector('#screenWrap').appendChild(f);
