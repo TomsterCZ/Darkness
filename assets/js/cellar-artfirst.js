@@ -47,6 +47,16 @@ function triangle(a,b,c){
  }
 }
 for(const o of L.surfaces){for(let i=1;i<o.v.length-1;i++)triangle(o.v[0],o.v[i],o.v[i+1]);}
+// Contract the UNION of wall faces, not each face independently: this
+// preserves continuous stone at shared seams while removing the small
+// traced-mask overshoot onto adjacent floor and sprite silhouettes.
+const tracedDepth=wallDepth.slice();
+for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){
+ const i=y*W+x;if(!Number.isFinite(tracedDepth[i]))continue;
+ if(!Number.isFinite(tracedDepth[i-2])||!Number.isFinite(tracedDepth[i+2])||
+    !Number.isFinite(tracedDepth[i-2*W])||!Number.isFinite(tracedDepth[i+2*W]))
+   wallDepth[i]=-Infinity;
+}
 function wallAt(x,y){x=Math.floor(x);y=Math.floor(y);return x<0||y<0||x>=W||y>=H?-Infinity:wallDepth[y*W+x];}
 // Depth is evaluated per opaque sprite pixel, not per entire rectangular
 // image. A hero is an upright billboard anchored at its feet; a crate is a
@@ -55,7 +65,11 @@ function wallAt(x,y){x=Math.floor(x);y=Math.floor(y);return x<0||y<0||x>=W||y>=H
 const owner=new Int16Array(W*H),entityDepth=new Float32Array(W*H),stamp=new Uint32Array(W*H);let frameStamp=0;
 const cache=new WeakMap();
 function frameFor(image,w,h,mirror=false){let map=cache.get(image);if(!map){map=new Map();cache.set(image,map)}const id=w+','+h+','+mirror;if(map.has(id))return map.get(id);
- const full=document.createElement('canvas');full.width=w*S;full.height=h*S;let f=full.getContext('2d');f.imageSmoothingEnabled=true;f.imageSmoothingQuality='high';if(mirror){f.translate(full.width,0);f.scale(-1,1)}f.drawImage(image,0,0,full.width,full.height);
+ const full=document.createElement('canvas');full.width=w*S;full.height=h*S;let f=full.getContext('2d');f.imageSmoothingEnabled=true;f.imageSmoothingQuality='high';if(mirror){f.translate(full.width,0);f.scale(-1,1)}// Keep only the wooden prism; the extraction has a few floor pixels
+ // around the silhouette. Clip those before building the alpha/depth map.
+ if(image===crate){const cw=full.width,ch=full.height;f.beginPath();
+  [[.015,.255],[.52,.012],[.985,.245],[.985,.755],[.50,.982],[.015,.755]].forEach(([x,y],i)=>i?f.lineTo(x*cw,y*ch):f.moveTo(x*cw,y*ch));f.closePath();f.clip();}
+ f.drawImage(image,0,0,full.width,full.height);
  const small=document.createElement('canvas');small.width=w;small.height=h;const c=small.getContext('2d',{willReadFrequently:true});c.drawImage(full,0,0,w,h);const data=c.getImageData(0,0,w,h).data,alpha=new Uint8Array(w*h);for(let i=0;i<alpha.length;i++)alpha[i]=data[i*4+3];
  const fr={full,w,h,alpha};map.set(id,fr);return fr;
 }
@@ -89,13 +103,33 @@ function compositeActor(o){const fr=o.fr,w=fr.w,h=fr.h;
 let debugGrid=new URLSearchParams(location.search).has('grid'),debugHideActors=false;
 function drawDebugGrid(){g.save();g.lineWidth=.85;for(const p of [...L.floors,...L.walls]){const a=proj(p),points=[[a[0],a[1]-HH],[a[0]+HW,a[1]],[a[0],a[1]+HH],[a[0]-HW,a[1]]];poly(points);g.strokeStyle=Walls.has(K(p))?'#ff6339b0':'#72f6c0a0';g.stroke();if(Walls.has(K(p))){g.fillStyle='#ff3b2425';g.fill()}}g.restore();}
 function door(now){if(!solved)return;let t=Math.min(1,Math.max(0,(now-gateStart)/750));const pts=[[1191,681],[1197,663],[1214,649],[1231,644],[1250,652],[1269,673],[1289,708],[1289,848],[1191,793]];g.save();poly(pts);g.clip();let grd=g.createLinearGradient(1190,650,1288,850);grd.addColorStop(0,'#09080b');grd.addColorStop(.72,'#151018');grd.addColorStop(1,'#291810');g.fillStyle=grd;g.fillRect(1180,630,130,230);if(t<1){g.save();g.translate(1190,0);g.scale(Math.max(.02,1-t),1);g.translate(-1190,0);g.drawImage(scene,1175/1408*scene.naturalWidth,630/1056*scene.naturalHeight,140/1408*scene.naturalWidth,240/1056*scene.naturalHeight,1175,630,140,240);g.restore()}g.restore()}
+// Restore fine stone grain in the five original illustrated crate removal
+// sites. Keep the reconstructed grout geometry and illumination unchanged;
+// transfer only local high-frequency detail from nearby intact floor.
+let polishedScene=null;
+function polishFloor(image){
+ const c=document.createElement('canvas');c.width=W;c.height=H;
+ const ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,W,H);
+ const im=ctx.getImageData(0,0,W,H),src=new Uint8ClampedArray(im.data),dst=im.data;
+ const patches=[[774,293,48,51,76,0],[584,417,48,49,-76,43],[978,465,48,49,76,-43],[712,552,48,49,-76,43],[678,689,48,51,76,0]];
+ function detail(x,y,k){const i=(y*W+x)*4+k;return src[i]-(src[i-8]+src[i+8]+src[i-8*W]+src[i+8*W])/4;}
+ for(const [cx,cy,rx,ry,dx,dy] of patches)for(let y=cy-ry;y<=cy+ry;y++)for(let x=cx-rx;x<=cx+rx;x++){
+  const u=x+dx,v=y+dy;if(x<2||y<2||x>=W-2||y>=H-2||u<2||v<2||u>=W-2||v>=H-2)continue;
+  if(Number.isFinite(tracedDepth[y*W+x])||Number.isFinite(tracedDepth[v*W+u]))continue;
+  const r=Math.hypot((x-cx)/rx,(y-cy)/ry);if(r>=1)continue;
+  const weight=.72*Math.min(1,(1-r)*4);
+  for(let k=0;k<3;k++){const i=(y*W+x)*4+k;
+   dst[i]=src[i]+weight*Math.max(-12,Math.min(12,detail(u,v,k)));}
+ }
+ ctx.putImageData(im,0,0);return c;
+}
 function lerp(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}
 let lastDrawInfo=[];
 function render(now){if(!ready){requestAnimationFrame(render);return}
  g.setTransform(S,0,0,S,0,0);g.globalCompositeOperation='source-over';g.globalAlpha=1;
  // A complete, immutable, prop-free environment is drawn first EVERY frame.
  // No previous sprite, frame or wall pixels can be left behind.
- g.clearRect(0,0,W,H);g.drawImage(scene,0,0,W,H);door(now);
+ g.clearRect(0,0,W,H);g.drawImage(polishedScene||scene,0,0,W,H);door(now);
  const t=tween?Math.min(1,Math.max(0,(now-tween.start)/tween.duration)):1;
  const q=tween?lerp(proj(tween.from),proj(tween.to),t):proj(player);
  let items=[];const crateFr=frameFor(crate,74,89);
@@ -118,6 +152,6 @@ function render(now){if(!ready){requestAnimationFrame(render);return}
 for(const p of L.floors)if(Walls.has(K(p)))throw Error('Floor/wall overlap '+K(p));
 for(const p of [L.start,L.exit,...L.goals,...L.boxes])if(!F.has(K(p))||Walls.has(K(p)))throw Error('Invalid puzzle entity '+K(p));
 window.__artfirst={get ready(){return ready},get state(){return snapshot()},get level(){return L},project:proj,can,step:(d)=>step(d,true),route,reset,undo,get solved(){return solved},get won(){return won},get occlusionCount(){return L.surfaces.length},get floorCount(){return F.size},get wallCount(){return Walls.size},get sprites(){return lastDrawInfo},wallDepthAt:wallAt,showGrid(v){debugGrid=!!v},hideActors(v){debugHideActors=!!v},runSolution(){reset();let n=0;for(let d of L.moves){if(!step(d,true))throw Error('Solution blocked at move '+n);n++}return snapshot()}};
-Promise.all([load('assets/artfirst/scene-clean-v2.webp'),load('assets/artfirst/crate-v2.png'),loadCharacter()]).then(([a,b])=>{scene=a;crate=b;ready=true;try{let s=JSON.parse(localStorage.getItem(saveKey)||'null');if(valid(s))restore(s)}catch{}document.getElementById('loading').classList.add('hidden');C.focus();announce();requestAnimationFrame(render)}).catch(e=>{document.getElementById('loading').classList.add('hidden');document.getElementById('error').textContent='The cellar artwork could not be loaded.';console.error(e)});
+Promise.all([load('assets/artfirst/scene-clean-v2.webp'),load('assets/artfirst/crate-v2.png'),loadCharacter()]).then(([a,b])=>{scene=a;crate=b;polishedScene=polishFloor(scene);ready=true;try{let s=JSON.parse(localStorage.getItem(saveKey)||'null');if(valid(s))restore(s)}catch{}document.getElementById('loading').classList.add('hidden');C.focus();announce();requestAnimationFrame(render)}).catch(e=>{document.getElementById('loading').classList.add('hidden');document.getElementById('error').textContent='The cellar artwork could not be loaded.';console.error(e)});
 
 })();
