@@ -1,5 +1,11 @@
 # Darkness — illustrated dungeon registration
 
+> **Scope: the legacy 13×11, 20-push prototype (`cellar.html`).** These files
+> and commands do not describe the published [Moonlit Cellar](../cellar-artfirst.html),
+> reached behind the bookshelf in [the game](../index.html). For that version,
+> use its own `artfirst-level` data and [browser test](../tools/test_artfirst_browser.py).
+> Do not substitute `cellar-artfirst.html` in the legacy compiler commands below.
+
 ## The rule
 
 **The blueprint determines geometry. An image generator determines the visual
@@ -7,17 +13,17 @@ surface. The game keeps gameplay state completely independent of the picture.**
 
 This is an art-authoring pipeline, not a procedural final-wall renderer.
 
-The currently published game still uses the working fallback art. The single
+The legacy prototype still uses the working fallback art. The single
 image-generated master will become active **only after it is independently
 registered against the original tilemap and visually approved**.
 
-## Published reference
+## Legacy reference
 
 - [Exact 2170×1132 conditioning blueprint](../assets/scene/registered/blueprint-reference.png)
 - [Exact 2170×1132 required wall silhouette](../assets/scene/registered/expected-wall-mask.png)
 - [Interactive art-alignment studio](../art-studio.html)
 - [Blueprint Inspector](../blueprint.html)
-- [Playable cellar](../cellar.html)
+- [Playable legacy prototype](../cellar.html)
 
 Every image above is derived from the same authoritative 13×11 map stored in
 `cellar.html`. It has 50 solid wall cells, 93 nonwall cells, four crates and
@@ -131,5 +137,5 @@ and corridors were different from the authoritative puzzle, so placing them
 behind the existing movement engine would recreate the original collision
 mismatch. This workflow prevents that regression.
 
-Public GitHub Pages access is independent of the approval. The working
-version remains playable while illustrated art is registered.
+Public GitHub Pages access is independent of the approval. The legacy
+prototype remains playable while illustrated art is registered.

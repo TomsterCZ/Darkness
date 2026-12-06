@@ -17,22 +17,49 @@ def test(page):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
 
-    def stage_bookshelf(route):
-        # Skip the preceding point-and-click errands, not the actual passage
-        # input, character arrival, iframe creation or cellar initialization.
-        response = route.fetch()
-        src = response.text()
-        hook = "\nrenderInventory();\nrequestAnimationFrame(frame);"
-        assert src.count(hook) == 1
-        route.fulfill(response=response, body=src.replace(
-            hook, "\ngameState='lit';litMix=1;shelfOpened=true;\n" + hook
-        ))
-
-    page.route(URL + "/", stage_bookshelf)
     page.goto(URL + "/", wait_until="domcontentloaded")
     room = page.locator("#room")
-    rect = room.bounding_box()
-    room.click(position={"x": rect["width"] * 110 / 1085, "y": rect["height"] * 265 / 566})
+    inventory = page.locator("#inventory")
+
+    def click_at(x, y):
+        rect = room.bounding_box()
+        room.click(position={"x": rect["width"] * x / 1085, "y": rect["height"] * y / 566})
+
+    def select_item(name):
+        inventory.get_by_alt_text(name, exact=True).click()
+
+    def wait_text(message):
+        page.wait_for_function(
+            "message => document.querySelector('#popup').textContent.includes(message)",
+            arg=message,
+        )
+
+    def wait_hotspot(x, y, title):
+        rect = room.bounding_box()
+        page.mouse.move(rect["x"], rect["y"])
+        room.hover(position={"x": rect["width"] * x / 1085, "y": rect["height"] * y / 566})
+        page.wait_for_function("title => document.querySelector('#hover').textContent === title", arg=title)
+
+    assert inventory.locator(".slot").count() == 0
+    assert page.locator("#cellarFrame").count() == 0
+    click_at(230, 460)
+    select_item("Krabička sirek")
+    click_at(770, 310)
+    wait_text("zapálíš svíci")
+    # The click handler speaks before the light transition changes hotspots.
+    page.wait_for_timeout(1450)
+    wait_hotspot(200, 250, "Zaprášené knihy")
+    click_at(200, 250)
+    wait_text("Bez vodítka")
+    click_at(200, 250)
+    select_item("Stříbrný klíček")
+    click_at(235, 470)
+    select_item("Popsaný pergamen")
+    click_at(785, 150)
+    wait_text("Přiložíš pergamen")
+    click_at(200, 250)
+    wait_text("Za knihovnou se objevily")
+    click_at(110, 265)
     iframe = page.locator("#cellarFrame")
     iframe.wait_for()
     assert iframe.get_attribute("src") == "cellar-artfirst.html"
@@ -73,7 +100,7 @@ def test(page):
     page.keyboard.press("ArrowDown")
     page.wait_for_timeout(225)
     assert state() == old, "walked into masonry"
-    for start, old_box, new_box in ((57, [4, 11], [6, 11]), (102, [10, 10], [10, 12])):
+    for start, old_box in ((36, [3, 5]), (57, [4, 11]), (77, [8, 5]), (102, [10, 10])):
         advance(start)
         x, y = frame.evaluate("p=>__artfirst.project(p)", old_box)
         region = tuple(round(v * 2) for v in (x - 90, y - 100, x + 90, y + 40))
@@ -84,7 +111,7 @@ def test(page):
             page.keyboard.press(KEYS[tuple(replay[i])])
             frame.wait_for_function("n=>__artfirst.state.moves===n", arg=i+1)
             page.wait_for_timeout(225)
-        assert old_box not in state()["boxes"] and new_box in state()["boxes"]
+        assert old_box not in state()["boxes"] and old_box != state()["player"]
         capture(f"artfirst-{start}-after")
         clean_after = capture(f"artfirst-{start}-floor-after", True).crop(region)
         assert not ImageChops.difference(clean_before, clean_after).getbbox(), "stale actor pixels"
@@ -96,7 +123,7 @@ def test(page):
     assert state()["won"] and state()["solved"]
     assert state()["moves"] == 117 and state()["pushes"] == 23
     assert not errors, errors
-    print("PASS bookshelf click, two wall-adjacent crate pushes, wall edge and full solution")
+    print("PASS dark-room inventory, bookshelf passage, four vacated crate tiles, wall edge and full solution")
 
 
 with sync_playwright() as p:

@@ -3,10 +3,37 @@
 A browser-based fantasy point-and-click adventure and isometric Sokoban cellar.
 
 **[Play the game](https://tomstercz.github.io/Darkness/)** ·
-**[Enter the cellar directly](https://tomstercz.github.io/Darkness/cellar.html)** ·
-**[Open the blueprint inspector](https://tomstercz.github.io/Darkness/blueprint.html)**
+**[Enter the illustrated Moonlit Cellar directly](https://tomstercz.github.io/Darkness/cellar-artfirst.html)**
 
-## Architecture: logical skeleton, illustrated skin
+## Published version: Moonlit Cellar
+
+The passage behind the bookshelf in [the opening room](index.html) opens
+[Moonlit Cellar](cellar-artfirst.html). The direct link above opens the same
+level, not the older prototype. Its known solution is 117 moves and 23 pushes.
+
+The embedded `artfirst-level` data is the single source of truth for floors,
+walls, crates, the four seals, and the exit. The clean illustrated backdrop,
+the original protagonist's animation, and movable crates are separate;
+art-space wall faces control what is visually hidden, not where the player
+can walk. See [the renderer](assets/js/cellar-artfirst.js).
+
+```sh
+node tools/test_artfirst_v2.cjs
+# With a local server on port 8899 and Chromium installed:
+python tools/test_artfirst_browser.py
+```
+
+The browser test starts in the dark room, opens the bookshelf through normal
+inventory actions, checks the four crate starting areas and solves the cellar.
+
+## Legacy prototype and art-registration tools
+
+[The old 20-push prototype](https://tomstercz.github.io/Darkness/cellar.html),
+[Blueprint Inspector](blueprint.html), and [Art Registration Studio](art-studio.html)
+still document and test the original 13×11 development map. Do not use their
+blueprints or masks to judge the published Moonlit Cellar.
+
+### Legacy architecture: logical skeleton, illustrated skin
 
 The cellar is deliberately built from **one authoritative tile map**, with no
 second painted maze on top.
@@ -79,7 +106,7 @@ The [blueprint inspector](blueprint.html) offers an in-browser view.
 4. Run both regression tests and the SVG compiler. Confirm that floor and
    door cells align; then style the wall sprites independently.
 
-The current cellar remains the same playable 13×11 four-crate puzzle.
+The legacy cellar is a playable 13×11 four-crate puzzle.
 Its known solution uses 20 crate pushes.
 
 ### Art updates without geometry regressions
@@ -90,10 +117,10 @@ a tile's logical type. Use a single doorway square for both open/closed
 states. To avoid the old visual bug, never overlay a separate full-room
 maze image onto the gameplay renderer.
 
-## Project files
+### Legacy project files and opening room
 
 - `index.html` — Wizard's Cell, the opening chapter
-- `cellar.html` — the second screen, Sokoban rules and tile blueprint
+- `cellar.html` — legacy Sokoban prototype and tile blueprint
 - `assets/js/cellar-visual.js` — reusable visual grammar and painter
 - `tools/compile_cellar_visual.cjs` — JSON and SVG compiler
 - `tools/test_cellar_grid.mjs` — full puzzle + movement regression
@@ -103,23 +130,23 @@ maze image onto the gameplay renderer.
 This repository and GitHub Pages are publicly viewable. Public visibility
 does not grant a blanket license to third-party artwork or music.
 
-## Illustrated dungeon art registration
+### Legacy illustrated dungeon art registration
 
 The new [Art Registration Studio](art-studio.html) lets an artist compare a generated
 2170×1132 pixel-art scene against the **exact** level geometry. The
 [image-generator conditioning blueprint](assets/scene/registered/blueprint-reference.png)
 and [authoritative wall mask](assets/scene/registered/expected-wall-mask.png) are
-exported automatically from the current Sokoban rules, not estimated from a
+exported automatically from the legacy Sokoban rules, not estimated from a
 painting.
 
 The [registration guide](docs/ILLUSTRATION_REGISTRATION.md) explains how to
 submit an independently checked, beautiful scene and separate gate states.
-Until that art passes geometry and visual approval, the game deliberately
+Until that art passes geometry and visual approval, the legacy prototype deliberately
 uses its working fallback visual layer. **A pretty but mismatched image is
 never shipped as a playable level.**
 
 **Art status (December 2026):** The registered image-based scene is still an
-unapproved visual experiment. The default [cellar](cellar.html) stays on the
+unapproved visual experiment. The [legacy cellar](cellar.html) stays on the
 stable proven renderer; reviewers can try [the art preview](cellar.html?art=preview).
 Do not describe the image-generated art as finished until it passes a visual
 quality check as well as the geometry tests.
