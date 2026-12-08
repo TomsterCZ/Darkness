@@ -81,6 +81,56 @@ def test(page):
           }
         }""", stop)
 
+    def click_world(x, y, touch):
+        canvas = frame.locator("#game")
+        rect = canvas.bounding_box()
+        width, height = frame.evaluate("[__artfirst.level.width, __artfirst.level.height]")
+        px = rect["x"] + x * rect["width"] / width
+        py = rect["y"] + y * rect["height"] / height
+        if touch:
+            page.touchscreen.tap(px, py)
+        else:
+            page.mouse.click(px, py)
+
+    def check_exit_clicks(touch):
+        frame.evaluate("__artfirst.reset()")
+        advance(109)
+        assert not state()["solved"]
+        old = state()
+        click_world(1231, 690, touch)
+        frame.wait_for_function(
+            "() => document.querySelector('#message.show')?.textContent === 'The door is locked.'"
+        )
+        page.wait_for_timeout(225)
+        assert state() == old
+        # The floor tile remains independently reachable before and after the
+        # last seal. It must not be interpreted as a click through the exit.
+        x, y = frame.evaluate("__artfirst.project([9,22])")
+        for move in (109, 110):
+            frame.evaluate("__artfirst.reset()")
+            advance(move)
+            assert state()["solved"] == (move == 110)
+            click_world(x, y, touch)
+            frame.wait_for_function(
+                "() => __artfirst.state.player.join() === '9,22'", timeout=6000
+            )
+            # Allow the in-flight last step to settle: an old extra queued
+            # exit step would otherwise pass through this observed tile.
+            page.wait_for_timeout(450)
+            assert state()["player"] == [9, 22] and not state()["won"]
+        frame.evaluate("__artfirst.reset()")
+        advance(110)
+        click_world(1231, 690, touch)
+        frame.wait_for_function("() => __artfirst.state.won", timeout=6000)
+        assert state()["moves"] == 117 and state()["pushes"] == 23
+
+    check_exit_clicks(touch=False)
+    page.set_viewport_size({"width": 390, "height": 844})
+    check_exit_clicks(touch=True)
+    page.set_viewport_size({"width": 1408, "height": 1056})
+    frame.evaluate("__artfirst.reset()")
+    print("PASS floor/gate hit testing via desktop mouse and narrow-screen touch")
+
     def capture(name, hidden=False):
         data = frame.evaluate("""async hidden => {
           __artfirst.hideActors(hidden);
@@ -132,5 +182,5 @@ with sync_playwright() as p:
         executable_path=os.environ.get("CHROMIUM_PATH"),
         args=["--no-sandbox", "--disable-gpu"],
     )
-    test(browser.new_page(viewport={"width": 1408, "height": 1056}))
+    test(browser.new_page(viewport={"width": 1408, "height": 1056}, has_touch=True))
     browser.close()

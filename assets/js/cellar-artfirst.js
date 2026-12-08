@@ -23,12 +23,27 @@ function route(target){if(!F.has(K(target))||boxAt(target)>=0)return null;let q=
 function enqueue(d){initAudio();queue.length=0;if(!tween){step(d)}else queue.push(d)}
 function go(p){let r=route(p);if(r){queue=r;initAudio();return true}return false}
 function clickBox(i,world){const b=boxes[i],at=proj(b);let options=[];for(const d of D){let stand=sub(b,d),dest=add(b,d);if(!can(stand,b)||!can(b,dest)||boxAt(stand)>=0||boxAt(dest)>=0||same(dest,L.exit))continue;let r=route(stand);if(!r)continue;let v=proj(dest),u=[v[0]-at[0],v[1]-at[1]],dot=((world[0]-at[0])*u[0]+(world[1]-at[1])*u[1])/(Math.hypot(...u)||1);options.push({r,d,score:r.length-.018*dot});}if(options.length){options.sort((a,b)=>a.score-b.score);queue=[...options[0].r,options[0].d];initAudio();}}
+// The visible doorway and its interactive area share the same silhouette.
+const gatePoly=[[1191,681],[1197,663],[1214,649],[1231,644],[1250,652],[1269,673],[1289,708],[1289,848],[1191,793]];
+function insidePolygon(x,y,points){
+ let inside=false;
+ for(let i=0,j=points.length-1;i<points.length;j=i++){
+  const [ax,ay]=points[j],[bx,by]=points[i];
+  if((ay>y)!==(by>y)&&x<ax+(bx-ax)*(y-ay)/(by-ay))inside=!inside;
+ }
+ return inside;
+}
+function clickGate(){if(solved)go(L.exit);else message('The door is locked.');}
 function pointer(ev){if(!ready||won||tween)return;let r=C.getBoundingClientRect(),x=(ev.clientX-r.left)*W/r.width,y=(ev.clientY-r.top)*H/r.height;C.focus();
- if(x>1170&&x<1320&&y>630&&y<861){if(solved)go(L.exit);else message('The door is locked.');return}
  const ix=Math.floor(x),iy=Math.floor(y),index=iy*W+ix;
  if(ix>=0&&iy>=0&&ix<W&&iy<H&&stamp[index]===frameStamp){const n=owner[index];if(n>=0&&n<boxes.length){clickBox(n,[x,y]);return}}
  let best=null,dd=Infinity;for(let p of L.floors){if(Walls.has(K(p)))continue;let a=proj(p),v=Math.abs(x-a[0])/HW+Math.abs(y-a[1])/HH;if(v<dd){dd=v;best=p}}
- if(best&&dd<=1&&wallAt(x,y)<=proj(best)[1]+2)go(best);
+ // A foreground crate or visible tile wins over the doorway behind it.
+ if(best&&dd<=1&&wallAt(x,y)<=proj(best)[1]+2){
+  if(same(best,L.exit))clickGate();else go(best);
+  return;
+ }
+ if(insidePolygon(x,y,gatePoly))clickGate();
 }
 C.addEventListener('pointerdown',pointer);const keys={ArrowRight:[0,1],ArrowLeft:[0,-1],ArrowUp:[-1,0],ArrowDown:[1,0],d:[0,1],a:[0,-1],w:[-1,0],s:[1,0]};window.addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;if(keys[k]){e.preventDefault();enqueue(keys[k])}else if(k==='z'||k==='Backspace'){e.preventDefault();undo()}else if(k==='r'){reset()}else if(k==='m'){document.getElementById('sound').click()}});document.getElementById('undo').onclick=undo;document.getElementById('restart').onclick=reset;document.getElementById('again').onclick=reset;document.getElementById('sound').onclick=()=>{muted=!muted;if(audio)audio.muted=muted;else if(!muted)initAudio();document.getElementById('sound').textContent=muted?'♪':'♫';C.focus()};document.getElementById('back').onclick=()=>{try{if(parent!==window){parent.postMessage({type:'closeCellar'},'*');if(parent.document.getElementById('cellarFrame')){parent.document.getElementById('cellarFrame').remove();return}}}catch{}location.href='index.html'};
 // Static wall depth field from the actual traced cap and visible stone faces.
@@ -123,7 +138,7 @@ function compositeActor(o){const fr=o.fr,w=fr.w,h=fr.h;
 }
 let debugGrid=new URLSearchParams(location.search).has('grid'),debugHideActors=false;
 function drawDebugGrid(){g.save();g.lineWidth=.85;for(const p of [...L.floors,...L.walls]){const a=proj(p),points=[[a[0],a[1]-HH],[a[0]+HW,a[1]],[a[0],a[1]+HH],[a[0]-HW,a[1]]];poly(points);g.strokeStyle=Walls.has(K(p))?'#ff6339b0':'#72f6c0a0';g.stroke();if(Walls.has(K(p))){g.fillStyle='#ff3b2425';g.fill()}}g.restore();}
-function door(now){if(!solved)return;let t=Math.min(1,Math.max(0,(now-gateStart)/750));const pts=[[1191,681],[1197,663],[1214,649],[1231,644],[1250,652],[1269,673],[1289,708],[1289,848],[1191,793]];g.save();poly(pts);g.clip();let grd=g.createLinearGradient(1190,650,1288,850);grd.addColorStop(0,'#09080b');grd.addColorStop(.72,'#151018');grd.addColorStop(1,'#291810');g.fillStyle=grd;g.fillRect(1180,630,130,230);if(t<1){g.save();g.translate(1190,0);g.scale(Math.max(.02,1-t),1);g.translate(-1190,0);g.drawImage(scene,1175/1408*scene.naturalWidth,630/1056*scene.naturalHeight,140/1408*scene.naturalWidth,240/1056*scene.naturalHeight,1175,630,140,240);g.restore()}g.restore()}
+function door(now){if(!solved)return;let t=Math.min(1,Math.max(0,(now-gateStart)/750));g.save();poly(gatePoly);g.clip();let grd=g.createLinearGradient(1190,650,1288,850);grd.addColorStop(0,'#09080b');grd.addColorStop(.72,'#151018');grd.addColorStop(1,'#291810');g.fillStyle=grd;g.fillRect(1180,630,130,230);if(t<1){g.save();g.translate(1190,0);g.scale(Math.max(.02,1-t),1);g.translate(-1190,0);g.drawImage(scene,1175/1408*scene.naturalWidth,630/1056*scene.naturalHeight,140/1408*scene.naturalWidth,240/1056*scene.naturalHeight,1175,630,140,240);g.restore()}g.restore()}
 // The clean plate still contains some vertical crate-colored scars. Repair
 // only those strokes. Sample along the diagonal grout in both directions
 // so neighboring joints, artwork, shadows and existing tile spacing survive.
