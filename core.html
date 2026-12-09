@@ -17,11 +17,13 @@ canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
 <script>
 (()=>{'use strict';
 // =============================================================================================
-// CORE: the cellar's movement geometry and rules only — no painting, no occlusion, no sprites.
+// CORE: the cellar's movement geometry and rules, drawn in isometric view with plain blocks and
+// the hero sprite only — to settle what stands in front of what before any painted art comes back.
 // The level below is the four-crate cellar puzzle from the earlier painted version (38 pushes),
 // laid out on a clean grid. One character per cell. Edit it and reload.
 //
-// Columns go left -> right, rows top -> bottom. Arrow keys move along them.
+// Columns (x) run toward the bottom-right of the screen, rows (y) toward the bottom-left.
+// Arrow keys: → x+1 (down-right), ← x-1 (up-left), ↓ y+1 (down-left), ↑ y-1 (up-right).
 //   .  floor        #  wall          space  nothing (void, also impassable)
 //   @  hero start   B  crate         o  seal (goal)        *  crate already on a seal
 //   E  exit: locked until every seal is covered; crates may not enter it
@@ -57,8 +59,8 @@ const canStep=(x,y,dx,dy)=>isFloor(x+dx,y+dy);              // only whole wall c
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 
 // ---- state --------------------------------------------------------------------------------------
-let hero,crates,history,pending,sealed,done,moves,pushes;
-function reset(){hero=[...START];crates=cratesStart.map(p=>[...p]);history=[];pending=[];sealed=false;done=false;moves=0;pushes=0;say('');}
+let hero,crates,history,pending,sealed,done,moves,pushes,tween=null,facing='walk_right';
+function reset(){hero=[...START];crates=cratesStart.map(p=>[...p]);history=[];pending=[];tween=null;sealed=false;done=false;moves=0;pushes=0;say('');}
 const crateAt=(x,y)=>crates.findIndex(c=>c[0]===x&&c[1]===y);
 const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
 function stepTo(x,y,dx,dy){if(!canStep(x,y,dx,dy))return null;const t=[x+dx,y+dy];return same(t,EXIT)&&!sealed?null:t;}
@@ -72,12 +74,14 @@ function move(dx,dy){
  const i=crateAt(...to);
  if(i!==-1){const t=[to[0]+dx,to[1]+dy];if(!canStep(to[0],to[1],dx,dy)||same(t,EXIT)||crateAt(...t)!==-1)return false;history.push(snap());crates[i]=t;pushes++;}
  else history.push(snap());
+ tween={from:[...hero],to:[...to],crate:i!==-1?{i,from:[...to],to:crates[i]}:null,t0:performance.now()};
+ if(to[0]-hero[0]-(to[1]-hero[1])!==0)facing=(to[0]-hero[0])-(to[1]-hero[1])>0?'walk_right':'walk_left';
  hero=to;moves++;
  if(!sealed&&goals.every(g=>crateAt(...g)!==-1)){sealed=true;say('Všechny pečetě zapadly. Dveře jsou odemčené.');}
  if(same(hero,EXIT)){done=true;say('Prošel jsi dveřmi. Hotovo.');}
  return true;}
 const snap=()=>({hero:[...hero],crates:crates.map(c=>[...c]),sealed,moves,pushes});
-function undo(){if(!history.length||done)return;const s=history.pop();hero=s.hero;crates=s.crates;sealed=s.sealed;moves=s.moves;pushes=s.pushes;pending=[];say('');}
+function undo(){if(!history.length||done)return;const s=history.pop();hero=s.hero;crates=s.crates;sealed=s.sealed;moves=s.moves;pushes=s.pushes;pending=[];tween=null;say('');}
 function route(to){                                                 // shortest walk, no pushing
  const q=[hero],from=new Map([[k(...hero),null]]);
  for(let i=0;i<q.length;i++){const [x,y]=q[i];if(same([x,y],to))break;
@@ -91,10 +95,15 @@ document.addEventListener('keydown',e=>{const key=e.key.length===1?e.key.toLower
  else if(key==='z'||key==='Backspace'){e.preventDefault();undo();}
  else if(key==='r'){e.preventDefault();reset();}});
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');
-const S=Math.floor(Math.min(1020/W,470/H)),OX=Math.round((1085-W*S)/2),OY=40+Math.round((480-H*S)/2);
-const px=(x,y)=>[OX+x*S,OY+y*S];
+// ---- isometric projection: lattice point (x,y) -> screen. A cell (x,y) spans lattice [x,x+1]×[y,y+1].
+const HW=34,HH=17,WALL=32,OX=508,OY=72;
+const P=(x,y)=>({x:OX+(x-y)*HW,y:OY+(x+y)*HH});
+const C=(x,y)=>P(x+.5,y+.5);                                          // centre of cell (x,y)
 canvas.addEventListener('pointerdown',e=>{if(done)return;const r=canvas.getBoundingClientRect();
- const x=Math.floor(((e.clientX-r.left)/r.width*1085-OX)/S),y=Math.floor(((e.clientY-r.top)/r.height*566-OY)/S);
+ const sx=(e.clientX-r.left)/r.width*1085,sy=(e.clientY-r.top)/r.height*566;
+ // a crate is clicked anywhere on its block; otherwise the floor cell under the pointer
+ let x,y,hit=crates.find(c=>{const p=C(...c);return Math.abs(sx-p.x)<HW*.75&&sy<p.y+HH*.75&&sy>p.y-HH*.75-WALL*.8;});
+ if(hit)[x,y]=hit;else{const u=(sx-OX)/HW,v=(sy-OY)/HH;x=Math.floor((u+v)/2);y=Math.floor((v-u)/2);}
  if(!isFloor(x,y))return;
  if(same([x,y],EXIT)&&!sealed){say('Dveře jsou zamčené. Nejdřív musí všechny bedny stát na pečetích.');return;}
  const d=[x-hero[0],y-hero[1]];
@@ -107,22 +116,43 @@ document.querySelector('#solve').onclick=()=>{if(done)return;crates=goals.map(g=
  sealed=true;say('Všechny pečetě zapadly. Dveře jsou odemčené.');};
 
 // ---- drawing ------------------------------------------------------------------------------------
-let last=0;
+const img=src=>{const i=new Image();i.src=src;return i;},ready=i=>i.complete&&i.naturalWidth>0;
+const sprites={idle:img('assets/character/idle/00.png')};
+for(const d of ['walk_right','walk_left'])for(let i=0;i<10;i++)sprites[d+i]=img('assets/character/'+d+'/'+String(i).padStart(2,'0')+'.png');
+const STEP=150;
+function poly(pts,fill,stroke){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}}
+const up=(p,h)=>({x:p.x,y:p.y-h});
+// a block standing on cell (x,y): inset 0..0.5 shrinks it inside the cell, h is its height
+function block(x,y,h,inset,top,left,right,edge){
+ const a=P(x+inset,y+inset),b=P(x+1-inset,y+inset),c=P(x+1-inset,y+1-inset),d=P(x+inset,y+1-inset);
+ poly([d,c,up(c,h),up(d,h)],left,edge);              // south-west face
+ poly([b,c,up(c,h),up(b,h)],right,edge);             // south-east face
+ poly([up(a,h),up(b,h),up(c,h),up(d,h)],top,edge);}
 function frame(now){
- if(pending.length&&now-last>110){last=now;if(!move(...pending.shift()))pending=[];}
+ if(pending.length&&!busy(now)&&now-last>STEP){last=now;if(!move(...pending.shift()))pending=[];}
  ctx.fillStyle='#111015';ctx.fillRect(0,0,1085,566);
- for(const key of floor){const [x,y]=key.split(',').map(Number),[a,b]=px(x,y);
-  ctx.fillStyle='#3a3330';ctx.fillRect(a,b,S,S);ctx.strokeStyle='#4a423d';ctx.lineWidth=1;ctx.strokeRect(a+.5,b+.5,S-1,S-1);}
- for(const key of walls){const [x,y]=key.split(',').map(Number),[a,b]=px(x,y);
-  ctx.fillStyle='#8c7a62';ctx.fillRect(a,b,S,S);ctx.strokeStyle='#5e5040';ctx.lineWidth=1;ctx.strokeRect(a+.5,b+.5,S-1,S-1);}
- {const [a,b]=px(...EXIT);ctx.fillStyle=sealed?'#3d6a3d':'#6a2e2e';ctx.fillRect(a+2,b+2,S-4,S-4);ctx.fillStyle='#f0e0c0';ctx.font=`bold ${Math.round(S*.5)}px monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('E',a+S/2,b+S/2+1);}
- for(const g of goals){const [a,b]=px(...g);ctx.strokeStyle='#ffd27a';ctx.lineWidth=2;ctx.strokeRect(a+S*.2,b+S*.2,S*.6,S*.6);}
- for(const c of crates){const [a,b]=px(...c),on=goals.some(g=>same(g,c));ctx.fillStyle=on?'#d09a40':'#a86a38';ctx.fillRect(a+S*.14,b+S*.14,S*.72,S*.72);
-  ctx.strokeStyle='#3a2210';ctx.lineWidth=2;ctx.strokeRect(a+S*.14,b+S*.14,S*.72,S*.72);ctx.beginPath();ctx.moveTo(a+S*.14,b+S*.14);ctx.lineTo(a+S*.86,b+S*.86);ctx.moveTo(a+S*.86,b+S*.14);ctx.lineTo(a+S*.14,b+S*.86);ctx.stroke();}
- if(!done){const [a,b]=px(...hero);ctx.fillStyle='#e8e0f0';ctx.beginPath();ctx.arc(a+S/2,b+S/2,S*.32,0,Math.PI*2);ctx.fill();}
+ // floor first: it never covers anything
+ for(const key of floor){const [x,y]=key.split(',').map(Number);
+  const exit=same([x,y],EXIT);poly([P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],exit?(sealed?'#355a35':'#5a2a2a'):((x+y)%2?'#3a3330':'#352e2b'),'#4a423d');}
+ for(const g of goals){const p=C(...g);ctx.strokeStyle='#ffd27a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y-HH*.55);ctx.lineTo(p.x+HW*.55,p.y);ctx.lineTo(p.x,p.y+HH*.55);ctx.lineTo(p.x-HW*.55,p.y);ctx.closePath();ctx.stroke();}
+ {const p=C(...EXIT);ctx.fillStyle='#f0e0c0';ctx.font='bold 14px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('E',p.x,p.y);}
+ // everything that stands up, painted back to front: a thing further down the screen hides what is behind it
+ const t=tween?Math.min(1,(now-tween.t0)/STEP):1;if(tween&&t>=1)tween=null;
+ const lerp=(a,b)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+ const items=[];
+ for(const key of walls){const [x,y]=key.split(',').map(Number);items.push({d:x+y,o:0,draw:()=>block(x,y,WALL,0,'#9a876c','#6e5f4c','#5a4d3e','#3a3128')});}
+ crates.forEach((c,i)=>{const p=tween?.crate?.i===i?lerp(tween.crate.from,tween.crate.to):c,on=goals.some(g=>same(g,c));
+  items.push({d:p[0]+p[1],o:1,draw:()=>block(p[0],p[1],WALL*.72,.12,on?'#e0aa50':'#c08048',on?'#a87830':'#8a5630',on?'#906424':'#744624','#3a2210')});});
+ if(!done){const p=tween?lerp(tween.from,tween.to):hero;items.push({d:p[0]+p[1],o:2,draw:()=>{
+  const c=C(...p),im=tween?sprites[facing+(Math.floor(now/90)%10)]:sprites.idle,h=72;
+  ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(c.x,c.y,13,5.5,0,0,Math.PI*2);ctx.fill();
+  if(ready(im)){const w=h*im.naturalWidth/im.naturalHeight;ctx.drawImage(im,c.x-w/2,c.y+4-h*.991,w,h);}
+  else{ctx.fillStyle='#e8e0f0';ctx.fillRect(c.x-8,c.y-40,16,40);}}});}
+ items.sort((a,b)=>a.d-b.d||a.o-b.o);for(const it of items)it.draw();
  ctx.fillStyle='#8a7f70';ctx.font='13px monospace';ctx.textAlign='left';ctx.textBaseline='top';
  ctx.fillText(`tahy ${moves}  posuny ${pushes}  dveře ${sealed?'odemčené':'zamčené'}   šipky/klik · Z zpět · R znovu`,14,14);
  requestAnimationFrame(frame);}
+let last=0;const busy=now=>tween&&now-tween.t0<STEP;
 window.__core={SOLUTION,get state(){return {hero:[...hero],crates:crates.map(c=>[...c]),sealed,done,moves,pushes};}};
 reset();requestAnimationFrame(frame);
 })();
