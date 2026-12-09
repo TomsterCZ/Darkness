@@ -18,44 +18,34 @@ canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
 (()=>{'use strict';
 // =============================================================================================
 // CORE: the cellar's movement geometry and rules only — no painting, no occlusion, no sprites.
-// The level below is the published Moonlit Cellar (cellar-artfirst.html), one character per cell.
-// Edit it and reload.
+// The level below is the four-crate cellar puzzle from the earlier painted version (38 pushes),
+// laid out on a clean grid. One character per cell. Edit it and reload.
 //
 // Columns go left -> right, rows top -> bottom. Arrow keys move along them.
 //   .  floor        #  wall          space  nothing (void, also impassable)
 //   @  hero start   B  crate         o  seal (goal)        *  crate already on a seal
 //   E  exit: locked until every seal is covered; crates may not enter it
-// WALLS can list extra thin walls between two neighbouring floor cells: [[c1,r1],[c2,r2]].
+// WALLS lists thin walls between two neighbouring floor cells: [[c1,r1],[c2,r2]].
 // =============================================================================================
 const LEVEL={
  MAP:[
-  "                 #          ",
-  "                 #          ",
-  "       ###########          ",
-  "      ...o..##########      ",
-  "      ......##....####      ",
-  "     ##.....##..###  #      ",
-  "    ###.B.#.##...### #      ",
-  "  .###....#..#B....#        ",
-  "...#....###o.....#.#######  ",
-  "...#....#........#.##       ",
-  "...####.......#..#.##.   .  ",
-  "...#.##.B..####o.#..#.. ... ",
-  "...#.##...####............E.",
-  "...#.##...##.B.......o......",
-  ".@....###........###....#...",
-  ".......###.........##...#...",
-  " .......##..#......##...#   ",
-  "###.#...##..#.......#####   ",
-  "  #.##...####...#.......#   ",
-  "   .##.................##   ",
-  "   .##............#######   ",
-  "    ########   ####         ",
-  "            ####            "],
- WALLS:[]
+  "  ############",
+  "  #........@.#",
+  "  #..........#",
+  "  #..........##",
+  "  #...........#",
+  "  #####.......#",
+  "  #....B......#",
+  "  #.o**o......#",
+  "  #...B......##",
+  "###.###......#",
+  "#E...##......#",
+  "####.##......#",
+  "   ###########"],
+ WALLS:[[[6,3],[7,3]],[[6,4],[7,4]],[[7,5],[7,6]],[[8,5],[8,6]],[[9,5],[9,6]],[[10,5],[10,6]],[[11,5],[11,6]]]
 };
-// Known shortest solution (U D L R), 117 moves / 23 pushes:
-const SOLUTION="DDRRRRDRDDRRRRRRRUUUUULLLLUUUULLUUURUUULURDDRRRDDDRRRRUULDDLDRURDDULLDLLLDLDLULURRDRULURDRUDLDLDDDRRRURRRRRRRRURRRRRR";
+// Shortest solution to cover the seals (U D L R), 171 moves / 38 pushes; then walk to E.
+const SOLUTION="RDDDDDLLLLDLDLLURURLDLLURDRDRRULURLDDLLUURLDDRRRUURLDLDLLUURRDRRURLDLLURDRRURLDLLURRDRRRUULDRDLDLLUURLLLLDLLRRRRRDRRULRRUULDLDLLLLLRRRRRURRDLLLLLLULLLLDDRRRLLLUURRRRRDDDLU";
 
 // ---- parse --------------------------------------------------------------------------------------
 const k=(x,y)=>x+','+y, floor=new Set(), walls=new Set(), goals=[], cratesStart=[];
