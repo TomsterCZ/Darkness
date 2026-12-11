@@ -17,8 +17,8 @@ canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
 <script>
 (()=>{'use strict';
 // =============================================================================================
-// CORE: the cellar's movement geometry and rules, drawn in isometric view with plain blocks and
-// the hero sprite only — to settle what stands in front of what before any painted art comes back.
+// CORE: the cellar's movement geometry and rules in isometric view. Every standing thing is a sprite for
+// exactly one cell (assets/iso, drawn on the assets/templates geometry), painted back to front.
 // The level below is the four-crate cellar puzzle from the earlier painted version (38 pushes),
 // laid out on a clean grid. One character per cell. Edit it and reload.
 //
@@ -128,29 +128,45 @@ function block(x,y,h,inset,top,left,right,edge){
  poly([d,c,up(c,h),up(d,h)],left,edge);              // south-west face
  poly([b,c,up(c,h),up(b,h)],right,edge);             // south-east face
  poly([up(a,h),up(b,h),up(c,h),up(d,h)],top,edge);}
+const ART={floor:[0,1,2,3].map(i=>img(`assets/iso/floor_${i}.png`)),wall:[0,1,2,3].map(i=>img(`assets/iso/wall_${i}.png`)),
+ sealDim:img('assets/iso/seal_dim.png'),sealLit:img('assets/iso/seal_lit.png'),crate:img('assets/iso/crate.png'),crateLit:img('assets/iso/crate_lit.png'),
+ door:{se:[img('assets/iso/door_se_closed.png'),img('assets/iso/door_se_open.png')],sw:[img('assets/iso/door_sw_closed.png'),img('assets/iso/door_sw_open.png')]}};
+const hash=(x,y)=>{let h=(x*73856093)^(y*19349663);h=(h^(h>>>13))*1274126177;return ((h^(h>>>16))>>>0);};
+const pick=(arr,x,y,weights)=>{const h=hash(x,y)%100;let acc=0;for(let i=0;i<arr.length;i++){acc+=weights[i];if(h<acc)return arr[i];}return arr[0];};
+// the door sits in the wall cell the exit opens into: its SE face if that wall is at x-1, its SW face if at y-1
+const DOOR=walls.has(k(EXIT[0]-1,EXIT[1]))?{cell:[EXIT[0]-1,EXIT[1]],face:'se'}:walls.has(k(EXIT[0],EXIT[1]-1))?{cell:[EXIT[0],EXIT[1]-1],face:'sw'}:null;
+ctx.imageSmoothingEnabled=false;
+// sprites are stored at 2x; tiles are hung from the cell's top corner, blocks stand on its bottom corner
+function tile(im,x,y){if(!ready(im))return false;const p=P(x,y);ctx.drawImage(im,p.x-HW,p.y,im.naturalWidth/2,im.naturalHeight/2);return true;}
+function stand(im,x,y){if(!ready(im))return false;const p=P(x+1,y+1);ctx.drawImage(im,p.x-HW,p.y-im.naturalHeight/2,im.naturalWidth/2,im.naturalHeight/2);return true;}
 function frame(now){
  if(pending.length&&!busy(now)&&now-last>STEP){last=now;if(!move(...pending.shift()))pending=[];}
- ctx.fillStyle='#111015';ctx.fillRect(0,0,1085,566);
+ ctx.fillStyle='#0d0b0e';ctx.fillRect(0,0,1085,566);
  // floor first: it never covers anything
  for(const key of floor){const [x,y]=key.split(',').map(Number);
-  const exit=same([x,y],EXIT);poly([P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],exit?(sealed?'#355a35':'#5a2a2a'):((x+y)%2?'#3a3330':'#352e2b'),'#4a423d');}
- for(const g of goals){const p=C(...g);ctx.strokeStyle='#ffd27a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x,p.y-HH*.55);ctx.lineTo(p.x+HW*.55,p.y);ctx.lineTo(p.x,p.y+HH*.55);ctx.lineTo(p.x-HW*.55,p.y);ctx.closePath();ctx.stroke();}
- {const p=C(...EXIT);ctx.fillStyle='#f0e0c0';ctx.font='bold 14px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('E',p.x,p.y);}
+  const isGoal=goals.some(g=>g[0]===x&&g[1]===y);
+  if(!tile(isGoal?(crateAt(x,y)!==-1?ART.sealLit:ART.sealDim):pick(ART.floor,x,y,[40,30,20,10]),x,y))poly([P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],'#3a3330','#4a423d');}
  // everything that stands up, painted back to front: a thing further down the screen hides what is behind it
  const t=tween?Math.min(1,(now-tween.t0)/STEP):1;if(tween&&t>=1)tween=null;
  const lerp=(a,b)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
  const items=[];
- for(const key of walls){const [x,y]=key.split(',').map(Number);items.push({d:x+y,o:0,draw:()=>block(x,y,WALL,0,'#9a876c','#6e5f4c','#5a4d3e','#3a3128')});}
+ for(const key of walls){const [x,y]=key.split(',').map(Number);
+  const im=DOOR&&DOOR.cell[0]===x&&DOOR.cell[1]===y?ART.door[DOOR.face][sealed?1:0]:pick(ART.wall,x,y,[45,25,18,12]);
+  items.push({d:x+y,o:0,draw:()=>{if(!stand(im,x,y))block(x,y,WALL,0,'#9a876c','#6e5f4c','#5a4d3e','#3a3128');}});}
  crates.forEach((c,i)=>{const p=tween?.crate?.i===i?lerp(tween.crate.from,tween.crate.to):c,on=goals.some(g=>same(g,c));
-  items.push({d:p[0]+p[1],o:1,draw:()=>block(p[0],p[1],WALL*.72,.12,on?'#e0aa50':'#c08048',on?'#a87830':'#8a5630',on?'#906424':'#744624','#3a2210')});});
+  items.push({d:p[0]+p[1],o:1,draw:()=>{if(!stand(on?ART.crateLit:ART.crate,p[0],p[1]))block(p[0],p[1],WALL*.72,.12,'#c08048','#8a5630','#744624','#3a2210');}});});
  if(!done){const p=tween?lerp(tween.from,tween.to):hero;items.push({d:p[0]+p[1],o:2,draw:()=>{
   const c=C(...p),im=tween?sprites[facing+(Math.floor(now/90)%10)]:sprites.idle,h=72;
-  ctx.fillStyle='rgba(0,0,0,.4)';ctx.beginPath();ctx.ellipse(c.x,c.y,13,5.5,0,0,Math.PI*2);ctx.fill();
-  if(ready(im)){const w=h*im.naturalWidth/im.naturalHeight;ctx.drawImage(im,c.x-w/2,c.y+4-h*.991,w,h);}
+  ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(c.x,c.y,13,5.5,0,0,Math.PI*2);ctx.fill();
+  if(ready(im)){const w=h*im.naturalWidth/im.naturalHeight;ctx.imageSmoothingEnabled=true;ctx.drawImage(im,c.x-w/2,c.y+4-h*.991,w,h);ctx.imageSmoothingEnabled=false;}
   else{ctx.fillStyle='#e8e0f0';ctx.fillRect(c.x-8,c.y-40,16,40);}}});}
  items.sort((a,b)=>a.d-b.d||a.o-b.o);for(const it of items)it.draw();
+ // torch-light mood: warm pool around the hero, darkness toward the edges
+ const hc=C(...(tween?lerp(tween.from,tween.to):hero));
+ const g=ctx.createRadialGradient(hc.x,hc.y-30,40,hc.x,hc.y-30,560);g.addColorStop(0,'rgba(255,150,60,0.10)');g.addColorStop(0.45,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(5,3,6,0.62)');
+ ctx.fillStyle=g;ctx.fillRect(0,0,1085,566);
  ctx.fillStyle='#8a7f70';ctx.font='13px monospace';ctx.textAlign='left';ctx.textBaseline='top';
- ctx.fillText(`tahy ${moves}  posuny ${pushes}  dveře ${sealed?'odemčené':'zamčené'}   šipky/klik · Z zpět · R znovu`,14,14);
+ ctx.fillText(`tahy ${moves}  posuny ${pushes}  dveře ${sealed?'otevřené':'zavřené'}   šipky/klik · Z zpět · R znovu`,14,14);
  requestAnimationFrame(frame);}
 let last=0;const busy=now=>tween&&now-tween.t0<STEP;
 window.__core={SOLUTION,get state(){return {hero:[...hero],crates:crates.map(c=>[...c]),sealed,done,moves,pushes};}};
