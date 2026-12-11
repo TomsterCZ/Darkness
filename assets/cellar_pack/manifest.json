@@ -1,0 +1,502 @@
+{
+  "floor/stone.png": {
+    "size": [
+      136,
+      68
+    ],
+    "anchor": [
+      68,
+      67
+    ]
+  },
+  "floor/cracked.png": {
+    "size": [
+      136,
+      68
+    ],
+    "anchor": [
+      68,
+      67
+    ]
+  },
+  "floor/moss.png": {
+    "size": [
+      136,
+      68
+    ],
+    "anchor": [
+      68,
+      67
+    ]
+  },
+  "floor/wet.png": {
+    "size": [
+      136,
+      68
+    ],
+    "anchor": [
+      68,
+      67
+    ]
+  },
+  "floor/rubble.png": {
+    "size": [
+      136,
+      68
+    ],
+    "anchor": [
+      68,
+      67
+    ]
+  },
+  "floor/seal_inactive.png": {
+    "size": [
+      136,
+      68
+    ],
+    "anchor": [
+      68,
+      67
+    ]
+  },
+  "floor/seal_gold.png": {
+    "size": [
+      136,
+      68
+    ],
+    "anchor": [
+      68,
+      67
+    ]
+  },
+  "floor/seal_blue.png": {
+    "size": [
+      136,
+      68
+    ],
+    "anchor": [
+      68,
+      67
+    ]
+  },
+  "wall/stone.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "wall/cracked.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "wall/moss.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "wall/ivy_light.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "wall/ivy_heavy.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "wall/dark_stone.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "wall/broken_corner.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "wall/damaged.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "wall/torch_sw.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "wall/torch_se.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/wood_closed_sw.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/wood_open_sw.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/reinforced_closed_sw.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/arched_closed_sw.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/bar_gate_closed_sw.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/iron_open_sw.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/ivy_closed_sw.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/rune_closed_sw.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/reinforced_open_sw.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/arched_open_sw.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/ivy_open_sw.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/rune_open_sw.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/iron_closed_sw.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/bar_gate_open_sw.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/wood_closed_se.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/wood_open_se.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/reinforced_closed_se.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/arched_closed_se.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/bar_gate_closed_se.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/iron_open_se.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/ivy_closed_se.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/rune_closed_se.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/reinforced_open_se.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/arched_open_se.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/ivy_open_se.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/rune_open_se.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/iron_closed_se.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "door/bar_gate_open_se.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "crate/wood.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "crate/moss.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "crate/reinforced.png": {
+    "size": [
+      136,
+      132
+    ],
+    "anchor": [
+      68,
+      131
+    ]
+  },
+  "pickup/golden_key_glowing.png": {
+    "size": [
+      136,
+      68
+    ],
+    "anchor": [
+      68,
+      67
+    ]
+  }
+}

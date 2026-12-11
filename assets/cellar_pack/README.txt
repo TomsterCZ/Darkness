@@ -1,0 +1,1 @@
+Individual RGBA sprites. Floor and pickup 136x68; walls, doors and crates 136x132. Anchor bottom center. Draw floor first, pickup separately, standing sprites sorted by cell depth. Open variants are derived from existing artwork; gate opening is manually constructed. Geometry normalized, but visual seams and open-state transitions require in-engine QA. No hero assets.
