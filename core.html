@@ -18,7 +18,7 @@ canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
 (()=>{'use strict';
 // =============================================================================================
 // CORE: the cellar's movement geometry and rules in isometric view. Every standing thing is a sprite for
-// exactly one cell (assets/cellar_pack, drawn on the assets/templates geometry), painted back to front.
+// exactly one cell (assets/cellar_v2, drawn on the assets/templates geometry), painted back to front.
 // The level below is the four-crate cellar puzzle from the earlier painted version (38 pushes),
 // laid out on a clean grid. One character per cell. Edit it and reload.
 //
@@ -128,15 +128,16 @@ function block(x,y,h,inset,top,left,right,edge){
  poly([d,c,up(c,h),up(d,h)],left,edge);              // south-west face
  poly([b,c,up(c,h),up(b,h)],right,edge);             // south-east face
  poly([up(a,h),up(b,h),up(c,h),up(d,h)],top,edge);}
-// Tomas's cellar pack (assets/cellar_pack): 2x sprites on the template geometry, anchor = bottom centre.
-const PK=n=>img(`assets/cellar_pack/${n}.png`);
+// Tomas's v2 cellar art (assets/cellar_v2): faces of the grey AI sheet mapped onto the template geometry
+// by tools/build_v2_pack.py; 2x sprites, anchor = bottom centre.
+const PK=n=>img(`assets/cellar_v2/${n}.png`);
 const ART={
- floor:['stone','cracked','moss','wet','rubble'].map(n=>PK('floor/'+n)), floorW:[62,12,12,8,6],
- sealOff:PK('floor/seal_inactive'),sealOn:PK('floor/seal_gold'),
- wall:['stone','cracked','moss','ivy_light','dark_stone','damaged','ivy_heavy','broken_corner'].map(n=>PK('wall/'+n)), wallW:[40,12,12,10,10,6,6,4],
- torch:{sw:PK('wall/torch_sw'),se:PK('wall/torch_se')},
- crate:PK('crate/wood'),
- door:{se:[PK('door/arched_closed_se'),PK('door/arched_open_se')],sw:[PK('door/arched_closed_sw'),PK('door/arched_open_sw')]}};
+ floor:['stone','stone2','stone3','worn','cracked','moss'].map(n=>PK('floor_'+n)), floorW:[34,22,18,12,8,6],
+ sealOff:PK('seal_off'),sealOn:PK('seal_on'),
+ wall:['stone','vine'].map(n=>PK('wall_'+n)), wallW:[82,18],
+ torch:{sw:PK('torch_sw'),se:PK('torch_se')},
+ crate:PK('crate_wood'),
+ door:{se:[PK('door_se_closed'),PK('door_se_open')],sw:[PK('door_sw_closed'),PK('door_sw_open')]}};
 const hash=(x,y)=>{let h=(x*73856093)^(y*19349663);h=(h^(h>>>13))*1274126177;return ((h^(h>>>16))>>>0);};
 const pick=(arr,x,y,weights)=>{const h=hash(x,y)%100;let acc=0;for(let i=0;i<arr.length;i++){acc+=weights[i];if(h<acc)return arr[i];}return arr[0];};
 // the door sits in the wall cell the exit opens into: its SE face if that wall is at x-1, its SW face if at y-1
