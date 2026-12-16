@@ -3,13 +3,15 @@
 A browser-based fantasy point-and-click adventure and isometric Sokoban cellar.
 
 **[Play the game](https://tomstercz.github.io/Darkness/)** ·
-**[Enter the illustrated Moonlit Cellar directly](https://tomstercz.github.io/Darkness/cellar-artfirst.html)**
+**[Enter the Moonlit Cellar directly](https://tomstercz.github.io/Darkness/core.html)**
 
 ## Published version: Moonlit Cellar
 
-The passage behind the bookshelf in [the opening room](index.html) opens
-[Moonlit Cellar](cellar-artfirst.html). The direct link above opens the same
-level, not the older prototype. Its known solution is 117 moves and 23 pushes.
+The bookshelf passage opens [core.html](core.html). The same cell grid controls movement, depth sorting and the cached masonry modules in [vault.js](assets/js/vault.js). Each cell projects to 136 × 68 art pixels. The puzzle takes 171 moves and 38 pushes to cover all four seals, then eight steps to reach the exit. Use clicks or the arrow keys, Z to undo and R to restart.
+
+## Archived illustrated version
+
+[The alternate scene](cellar-artfirst.html) remains available separately. Its known solution is 117 moves and 23 pushes.
 
 The embedded `artfirst-level` data is the single source of truth for floors,
 walls, crates, the four seals, and the exit. The clean illustrated backdrop,
