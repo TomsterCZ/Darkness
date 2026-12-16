@@ -62,11 +62,45 @@ def test(page):
     click_at(110, 265)
     iframe = page.locator("#cellarFrame")
     iframe.wait_for()
-    assert iframe.get_attribute("src") == "cellar-artfirst.html"
-    frame = page.frame(url=URL + "/cellar-artfirst.html")
-    if frame is None:
-        page.wait_for_event("framenavigated", predicate=lambda f: f.url.endswith("cellar-artfirst.html"))
-        frame = page.frame(url=URL + "/cellar-artfirst.html")
+    assert iframe.get_attribute("src") == "core.html"
+    frame = iframe.element_handle().content_frame()
+    frame.wait_for_function("() => !!window.__core")
+    assert frame.evaluate("__core.state.moves") == 0
+    canvas = frame.locator("#game")
+    canvas.screenshot(path=str(OUT / "vault-start.png"))
+    rect = canvas.bounding_box()
+    page.mouse.click(rect["x"] + 882 * rect["width"] / 1085,
+                     rect["y"] + 310 * rect["height"] / 566)
+    frame.wait_for_function("() => __core.state.moves === 1")
+    frame.locator("#undo").click()
+    assert frame.evaluate("__core.state.moves") == 0
+    page.keyboard.press("ArrowUp")
+    assert frame.evaluate("__core.state.moves") == 0, "walked through rear wall"
+    frame.evaluate("""() => {
+      for (const step of __core.SOLUTION) {
+        const key = {U:'ArrowUp',D:'ArrowDown',L:'ArrowLeft',R:'ArrowRight'}[step];
+        document.dispatchEvent(new KeyboardEvent('keydown', {key}));
+      }
+    }""")
+    solved = frame.evaluate("__core.state")
+    assert solved["sealed"] and solved["moves"] == 171 and solved["pushes"] == 38
+    page.keyboard.press("z")
+    assert not frame.evaluate("__core.state.sealed")
+    page.keyboard.press("ArrowUp")
+    frame.wait_for_function("() => __core.state.sealed")
+    canvas.screenshot(path=str(OUT / "vault-open.png"))
+    rect = canvas.bounding_box()
+    page.touchscreen.tap(rect["x"] + 185 * rect["width"] / 1085,
+                         rect["y"] + 235 * rect["height"] / 566)
+    frame.wait_for_function("() => __core.state.done", timeout=10000)
+    assert frame.evaluate("__core.state.moves") == 179
+    frame.locator("#restart").click()
+    assert frame.evaluate("__core.state.moves") == 0
+    assert not errors, errors
+    print("PASS bookshelf, vault movement, seals, undo, touch exit and reset")
+
+    # Exercise the archived painted scene separately in the same viewport.
+    frame.goto(URL + "/cellar-artfirst.html")
     frame.wait_for_function("window.__artfirst?.ready")
     state = lambda: frame.evaluate("__artfirst.state")
     assert state()["moves"] == 0
