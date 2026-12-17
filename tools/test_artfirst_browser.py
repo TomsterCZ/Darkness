@@ -88,12 +88,28 @@ def test(page):
     assert not frame.evaluate("__core.state.sealed")
     page.keyboard.press("ArrowUp")
     frame.wait_for_function("() => __core.state.sealed")
+    assert not frame.evaluate("__core.state.hasKey")
+    canvas.screenshot(path=str(OUT / "vault-key.png"))
+    rect = canvas.bounding_box()
+    def tap(x, y):
+        page.touchscreen.tap(rect["x"] + x * rect["width"] / 1085,
+                             rect["y"] + y * rect["height"] / 566)
+    tap(185, 235)
+    frame.wait_for_function("() => document.querySelector('#hint').textContent.includes('klíč')")
+    assert frame.evaluate("__core.state.moves") == 171
+    tap(304, 299)
+    frame.wait_for_function("() => __core.state.hasKey", timeout=10000)
+    assert frame.evaluate("__core.state.moves") == 178
+    page.keyboard.press("z")
+    assert not frame.evaluate("__core.state.hasKey")
+    tap(304, 299)
+    frame.wait_for_function("() => __core.state.hasKey")
     canvas.screenshot(path=str(OUT / "vault-open.png"))
     rect = canvas.bounding_box()
     page.touchscreen.tap(rect["x"] + 185 * rect["width"] / 1085,
                          rect["y"] + 235 * rect["height"] / 566)
     frame.wait_for_function("() => __core.state.done", timeout=10000)
-    assert frame.evaluate("__core.state.moves") == 179
+    assert frame.evaluate("__core.state.moves") == 181
     frame.locator("#restart").click()
     assert frame.evaluate("__core.state.moves") == 0
     assert not errors, errors

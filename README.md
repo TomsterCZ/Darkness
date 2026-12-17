@@ -7,7 +7,7 @@ A browser-based fantasy point-and-click adventure and isometric Sokoban cellar.
 
 ## Published version: Moonlit Cellar
 
-The bookshelf passage opens [core.html](core.html). The same cell grid controls movement, depth sorting and the cached masonry modules in [vault.js](assets/js/vault.js). Each cell projects to 136 × 68 art pixels. The puzzle takes 171 moves and 38 pushes to cover all four seals, then eight steps to reach the exit. Use clicks or the arrow keys, Z to undo and R to restart.
+The bookshelf passage opens [core.html](core.html). The same cell grid controls movement, depth sorting and the cached masonry modules in [vault.js](assets/js/vault.js). Each cell projects to 136 × 68 art pixels. The puzzle takes 171 moves and 38 pushes to cover all four seals, then seven steps to collect the gold key behind the raised grille and three more to exit. The fourth seal locks the crates and changes the drone into music. Undo reverses both the puzzle and key state. Use clicks or the arrow keys, Z to undo and R to restart.
 
 ## Archived illustrated version
 
