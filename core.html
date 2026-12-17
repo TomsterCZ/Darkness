@@ -2,30 +2,26 @@
 <html lang="cs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Darkness · Měsíční sklepení</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0b0a0d;color:#d8c8a8}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#000;color:#d8c8a8}
 body{min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif}
 #stage{position:relative;width:min(1440px,100vw,191.69vh);aspect-ratio:1085/566;background:#111015}
 canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
-.btn{position:absolute;top:2%;font:12px/1 monospace;padding:6px 8px;color:#e8c478;background:#1e1a1d;border:2px solid #4a3f3a;cursor:pointer}
+.btn{position:absolute;top:2%;font:14px/1 Georgia;padding:6px 8px;color:#e8c478;background:#130d0a;border:1px solid #89572d;cursor:pointer}
 #sound{right:calc(1.4% + 174px)}#restart{right:1.4%}#undo{right:calc(1.4% + 94px)}
 #hint{position:absolute;bottom:0;text-shadow:0 1px 3px black,0 0 6px black;left:10%;right:10%;text-align:center;font:clamp(13px,1.8vw,19px) Georgia,serif;color:#f1d8a8;min-height:1.4em}
 @media(max-width:720px){.btn{font-size:10px;padding:5px}#undo{right:74px}#sound{right:130px}}
 </style></head><body>
-<div id="stage"><canvas id="game" width="2170" height="1132"></canvas>
+<div id="stage"><canvas id="game" width="1736" height="906"></canvas>
 <button class="btn" id="sound" aria-label="Zvuk">♪</button>
 <button id="undo" class="btn" title="Vrátit tah (Z)">↶ zpět</button>
 <button id="restart" class="btn" title="Začít znovu (R)">↻ znovu</button>
 <div id="hint" role="status"></div></div>
 <script src="assets/js/vault-score.js"></script>
-<script src="assets/js/vault.js"></script>
+
 <script>
 (()=>{'use strict';
 // =============================================================================================
-// CORE: the cellar's movement geometry and rules in isometric view. Every standing thing is a sprite for
-// exactly one cell (assets/js/vault.js, drawn on the assets/templates geometry), painted back to front.
-// The level below is the four-crate cellar puzzle from the earlier painted version (38 pushes),
-// laid out on a clean grid. One character per cell. Edit it and reload.
-//
+// The artwork, click targets and movement share a calibrated grid.
 // Columns (x) run toward the bottom-right of the screen, rows (y) toward the bottom-left.
 // Arrow keys: → x+1 (down-right), ← x-1 (up-left), ↓ y+1 (down-left), ↑ y-1 (up-right).
 //   .  floor        #  wall          space  nothing (void, also impassable)
@@ -63,23 +59,25 @@ const canStep=(x,y,dx,dy)=>isFloor(x+dx,y+dy);              // only whole wall c
 const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
 
 // ---- state --------------------------------------------------------------------------------------
-const KEY=[4,10], score=vaultScore(document.querySelector('#sound'));
-let hasKey=false, arrival=performance.now();
+const KEY=[12,9], score=vaultScore(document.querySelector('#sound'));
+const inVault=([x,y])=>x===12&&(y===9||y===10);
+let gateStart=0,unlocked=false,doorStart=0,hasKey=false, arrival=performance.now();
 const locked=()=>say(sealed?'Vezmi zlatý klíč za mříží.':'Dveře jsou zamčené. Nejdřív musí všechny bedny stát na pečetích.');
 let hero,crates,history,pending,sealed,done,moves,pushes,tween=null,facing='walk_right';
-function reset(){score.sync(false);hasKey=false;arrival=performance.now();facing='walk_left';hero=[...START];crates=cratesStart.map(p=>[...p]);history=[];pending=[];tween=null;sealed=false;done=false;moves=0;pushes=0;say('');}
+function reset(){previewAt=0;gateStart=doorStart=0;unlocked=false;score.sync(false);hasKey=false;arrival=performance.now();facing='walk_left';hero=[...START];crates=cratesStart.map(p=>[...p]);history=[];pending=[];tween=null;sealed=false;done=false;moves=0;pushes=0;say('');}
 const crateAt=(x,y)=>crates.findIndex(c=>c[0]===x&&c[1]===y);
 const same=(a,b)=>a[0]===b[0]&&a[1]===b[1];
-function stepTo(x,y,dx,dy){if(!canStep(x,y,dx,dy))return null;const t=[x+dx,y+dy];return (same(t,EXIT)&&!hasKey)||(same(t,KEY)&&!sealed)?null:t;}
+function stepTo(x,y,dx,dy){if(!canStep(x,y,dx,dy))return null;const t=[x+dx,y+dy];return (same(t,EXIT)&&!hasKey)||(inVault(t)&&!sealed)?null:t;}
 const hintEl=document.querySelector('#hint');function say(t){hintEl.textContent=t;}
 
 // ---- rules --------------------------------------------------------------------------------------
 function move(dx,dy){
  if(done)return false;const to=[hero[0]+dx,hero[1]+dy];
  if(same(to,EXIT)&&!hasKey&&canStep(hero[0],hero[1],dx,dy)){locked();return false;}
+ if(inVault(to)&&!sealed){say('Mříž drží čtyři pečetě.');return false;}
  if(!stepTo(hero[0],hero[1],dx,dy))return false;
  const i=crateAt(...to);
- if(i!==-1){if(sealed)return false;const t=[to[0]+dx,to[1]+dy];if(!canStep(to[0],to[1],dx,dy)||same(t,EXIT)||same(t,KEY)||crateAt(...t)!==-1)return false;history.push(snap());crates[i]=t;pushes++;}
+ if(i!==-1){if(sealed)return false;const t=[to[0]+dx,to[1]+dy];if(!canStep(to[0],to[1],dx,dy)||same(t,EXIT)||inVault(t)||crateAt(...t)!==-1)return false;history.push(snap());crates[i]=t;pushes++;}
  else history.push(snap());
  tween={from:[...hero],to:[...to],crate:i!==-1?{i,from:[...to],to:crates[i]}:null,t0:performance.now()};
  if(to[0]-hero[0]-(to[1]-hero[1])!==0)facing=(to[0]-hero[0])-(to[1]-hero[1])>0?'walk_right':'walk_left';
@@ -87,12 +85,13 @@ function move(dx,dy){
  const wasSealed=sealed;
  sealed=goals.every(g=>crateAt(...g)!==-1);
 
- if(!wasSealed&&sealed){score.sync(true);say('Pečetě zapadly. Mříž se zvedla a odkryla zlatý klíč.');}
- if(sealed&&!hasKey&&same(hero,KEY)){hasKey=true;score.chime();say('Zlatý klíč otočil zámkem. Dveře jsou otevřené.');}
+ if(!wasSealed&&sealed){gateStart=performance.now();score.sync(true);say('Mříž se zasouvá do podlahy. Vezmi klíč vpravo dole.');}
+ if(sealed&&!hasKey&&same(hero,KEY)){hasKey=true;score.chime();say('Máš zlatý klíč. Vrať se k zamčeným dveřím vlevo.');}
+ if(hasKey&&!unlocked&&same(hero,[2,10])){unlocked=true;doorStart=performance.now();score.chime();say('Zámek cvakl. Můžeš projít.');}
  if(same(hero,EXIT)){done=true;say('Prošel jsi dveřmi. Hotovo.');}
  return true;}
-const snap=()=>({hero:[...hero],crates:crates.map(c=>[...c]),sealed,hasKey,moves,pushes});
-function undo(){if(!history.length||done)return;const s=history.pop();hero=s.hero;crates=s.crates;if(sealed!==s.sealed)score.sync(s.sealed);sealed=s.sealed;hasKey=s.hasKey;moves=s.moves;pushes=s.pushes;pending=[];tween=null;say('');}
+const snap=()=>({hero:[...hero],crates:crates.map(c=>[...c]),sealed,hasKey,unlocked,gateStart,doorStart,moves,pushes});
+function undo(){previewAt=0;if(!history.length||done)return;const s=history.pop();hero=s.hero;crates=s.crates;if(sealed!==s.sealed)score.sync(s.sealed);unlocked=s.unlocked;gateStart=s.gateStart;doorStart=s.doorStart;sealed=s.sealed;hasKey=s.hasKey;moves=s.moves;pushes=s.pushes;pending=[];tween=null;say('');}
 function route(to){                                                 // shortest walk, no pushing
  const q=[hero],from=new Map([[k(...hero),null]]);
  for(let i=0;i<q.length;i++){const [x,y]=q[i];if(same([x,y],to))break;
@@ -102,23 +101,168 @@ function route(to){                                                 // shortest 
 // ---- input --------------------------------------------------------------------------------------
 const KEYS={ArrowRight:[1,0],ArrowLeft:[-1,0],ArrowDown:[0,1],ArrowUp:[0,-1],d:[1,0],a:[-1,0],s:[0,1],w:[0,-1]};
 document.addEventListener('keydown',e=>{const key=e.key.length===1?e.key.toLowerCase():e.key;
- if(KEYS[key]){e.preventDefault();pending=[];move(...KEYS[key]);}
+ if(KEYS[key]){previewAt=0;e.preventDefault();pending=[];move(...KEYS[key]);}
  else if(key==='z'||key==='Backspace'){e.preventDefault();undo();}
  else if(key==='r'){e.preventDefault();reset();}});
 const canvas=document.querySelector('#game'),ctx=canvas.getContext('2d');
 // ---- isometric projection: lattice point (x,y) -> screen. A cell (x,y) spans lattice [x,x+1]×[y,y+1].
 const HW=34,HH=17,WALL=32,OX=508,OY=72;
 const P=(x,y)=>({x:OX+(x-y)*HW,y:OY+(x+y)*HH});
-const C=(x,y)=>P(x+.5,y+.5);                                          // centre of cell (x,y)
-canvas.addEventListener('pointerdown',e=>{if(done)return;const r=canvas.getBoundingClientRect();
+const offsets={'1,10':[7,-14],'2,10':[3,-13],'3,10':[2,-10],'4,10':[-7,-13],'4,11':[1,-23],'3,9':[6,-7],'3,8':[4,-5]};
+function centre(x,y){
+ let a=offsets[k(x,y)]||[0,0],dx=0,dy=0;
+ if(y<=4){dy=-(y-1)*6;if(x<7&&y<4)dx=-Math.max(0,x-3)*3; if(x>=8&&y<=3)dx=7}
+ if(y>=6&&x>=7){dy=-Math.max(0,y-6)*3.9;dx=-Math.max(0,x-9)*3}
+ if(x===13)dx=-18;
+ if(y===5)dx=-9;
+ return {x:OX+(x-y)*HW+(a[0]+dx)/1.6,y:OY+(x+y+1)*HH+(a[1]+dy)/1.6}
+}
+function C(x,y){let i=Math.floor(x),j=Math.floor(y),p=centre(i,j),q=centre(i+1,j),r=centre(i,j+1);return {x:p.x+(x-i)*(q.x-p.x)+(y-j)*(r.x-p.x),y:p.y+(x-i)*(q.y-p.y)+(y-j)*(r.y-p.y)}}
+const locations=[...floor].map(id=>id.split(',').map(Number));
+function nearest(sx,sy){let best=1.17,cell=[-1,-1];for(const v of locations){const p=C(...v),dist=Math.abs(sx-p.x)/34+Math.abs(sy-p.y)/17;if(dist<best){best=dist;cell=v}}return cell}
+let hover=null;
+canvas.addEventListener('pointermove',e=>{let r=canvas.getBoundingClientRect();hover=nearest((e.clientX-r.left)/r.width*1085,(e.clientY-r.top)/r.height*566);if(hover[0]<0)hover=null});
+canvas.addEventListener('pointerleave',()=>hover=null);
+function halo(x,y,r,colour,alpha,ratio=1){
+ctx.save();ctx.translate(x,y);ctx.scale(1,ratio);ctx.globalCompositeOperation='lighter';let g=ctx.createRadialGradient(0,0,0,0,0,r);
+for(let [pos,a] of [[0,1],[.28,.51],[.62,.14],[1,0]])g.addColorStop(pos,'rgba('+colour+','+a*alpha+')');
+ctx.fillStyle=g;ctx.fillRect(-r,-r,r*2,r*2);ctx.restore()}
+function path(pts,fill,stroke,width=1){ctx.beginPath();for(let [x,y] of pts)ctx.lineTo(x,y);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke()}}
+function seal(p,active,now){
+ const pulse=Math.sin(now/460+p.x)*.09;
+ halo(p.x,p.y,42,'255,110,8',.36+pulse,.52);
+ ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,.51);
+ const ring=r=>Array.from({length:8},(_,j)=>[r*Math.cos(j*Math.PI/4),r*Math.sin(j*Math.PI/4)]);
+ path(ring(21),'#281017','#814223',2);path(ring(18),'#572718','#ffb538',1.8);
+ path(ring(14),null,'#b36324',1);
+ for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);path([[0,-15],[3,-5],[0,-1],[-3,-5]],'#ffe59b');ctx.fillStyle='#ffcb59';ctx.fillRect(10,9,2,2)}
+ path(ring(3),'#fff4c0');ctx.restore();
+}
+function scenery(now){
+ctx.save();ctx.scale(.625,.625);
+for(let [x,y] of [[246,381],[357,335],[574,330],[847,193],[939,166],[1217,300],[1432,412],[838,411],[1061,523],[673,524]]){
+ let t=now*.005+x,fl=.5+.24*Math.sin(t*2.7)+.18*Math.sin(t*4.83)+.08*Math.sin(t*1.1);
+ halo(x,y,117,'255,110,12',.045+.135*fl);halo(x,y+76,112,'255,113,10',.097*fl,.41);
+ ctx.fillStyle='#fff9ae';ctx.globalAlpha=.6;
+ for(let j=0;j<3;j++){let v=(t*.19+j*.36)%1;ctx.globalAlpha=.87*(1-v);ctx.fillRect(Math.round(x+Math.sin(j*3+t+v*5)*8),Math.round(y-7-v*42),2,3)}
+ ctx.globalAlpha=1;
+}
+for(let j=0;j<24;j++){let t=now*.00037+j*4.2;ctx.fillStyle='rgba(185,224,255,'+(.35+.32*Math.sin(t*3))+')';ctx.fillRect(609+j*7+Math.sin(t)*18,364+Math.cos(t*1.1)*34+(j%8)*6,2,2)}
+if(!unlocked)latch(now);
+if(unlocked){
+ let g=ctx.createLinearGradient(289,314,300,434);g.addColorStop(0,'#1c0c14');g.addColorStop(.64,'#48201c');g.addColorStop(1,'#ffb643');
+ ctx.save();ctx.beginPath();ctx.moveTo(274,411);ctx.lineTo(274,373);ctx.bezierCurveTo(274,324,316,300,322,339);ctx.lineTo(322,423);ctx.lineTo(305,429);ctx.closePath();ctx.clip();ctx.fillStyle=g;ctx.fillRect(268,300,60,145);
+ for(let i=0;i<7;i++){
+ let y=370+9*i,x=269+i*5;
+ path([[x-22,y],[x+40,y-31],[x+47,y-27],[x-15,y+4]],i<2?'#72402a':'#ab6132');
+ path([[x-15,y+4],[x+47,y-27],[x+47,y-20],[x-15,y+11]],'#431b14');
+ path([[x-15,y+4],[x+47,y-27],[x+47,y-25],[x-15,y+6]],'#f5a441');
+ }
+ for(let i=0;i<500;i++){ctx.fillStyle=i%3?'#1a040627':'#ffc06929';ctx.fillRect(271+(i*71%53),321+(i*83%109),i%4+1,1)}
+ ctx.restore();
+ const aperture=Math.min(1,(now-doorStart)/560);
+ if(aperture<1){
+  ctx.save();ctx.beginPath();ctx.rect(271,309,(1-aperture)*56,125);ctx.clip();
+  ctx.drawImage(art,270,309,57,125,270,309,57,125);latch(now);ctx.restore();
+ }
+ halo(298,408,102,'255,144,30',.65*aperture);
+}
+ctx.restore();
+if(hover&&!done){let p=C(...hover);path([[p.x-29,p.y],[p.x,p.y-14],[p.x+29,p.y],[p.x,p.y+14]],'#ffe59619','#ffe1a593',.8)}
+for(let g of goals)seal(C(...g),crateAt(...g)>=0,now);
+}
+// The latch and the ironwork are separate animated sprites in artwork pixels.
+function latch(now){
+ ctx.save();ctx.translate(274,392);ctx.transform(1,-.49,0,1,0,0);
+ const r=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
+ for(let i=0;i<5;i++){
+  const x=i*10;
+  r(x,-24,10,49,'#28100c');r(x+1,-24,9,48,['#7a3612','#854017','#6b2d10','#72300e','#4e210f'][i]);
+  r(x+1,-24,1,48,'#a45219');
+  for(let n=0;n<27;n++)r(x+1+(n*7+i)%9,-23+(n*13+i*3)%42,1,1+n%6,n%3?'#390d0859':'#f3862666')
+ }
+ for(let y of [-25,21]){
+ r(0,y,48,5,'#30120b');r(0,y,46,2,'#ac5619');
+ for(let x of [3,20,38]){r(x,y,3,3,'#25130d');r(x,y,2,1,'#ffb84e')}
+ }
+ // Hinges on left. Handle and lock plate beside the right jamb.
+ r(0,-21,4,7,'#362223');r(1,-21,1,6,'#dd9b45');
+ r(0,14,4,7,'#362223');r(1,14,1,6,'#dd9b45');
+ r(32,-12,14,27,'#28100a');r(33,-11,12,24,'#8f4211');r(34,-11,9,22,'#cd731b');
+ r(33,-11,11,1,'#ffe294');r(33,-10,1,20,'#ffc450');
+ r(36,1,6,5,'#200c0c');r(37,0,4,7,'#170909');r(37,6,4,3,'#180b09');r(36,9,6,1,'#ffb833');
+ r(25,-7,16,5,'#321608');r(25,-7,16,3,'#bc6719');r(26,-7,14,1,'#ffe289');
+ if(hasKey)halo(39,1,25,'255,165,44',.38+.2*Math.sin(now/185));
+ ctx.restore();
+}
+function goldKey(x,y,scale){
+ ctx.save();ctx.translate(x,y);ctx.rotate(-.53);ctx.scale(scale,scale);
+ for(let [dy,col,w] of [[2,'#421906',8],[1,'#c6750b',6],[0,'#ffca28',5],[-1,'#fff8af',2]]){
+ ctx.lineWidth=w;ctx.strokeStyle=col;ctx.beginPath();ctx.arc(15,dy,8,0,Math.PI*2);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(7,dy);ctx.lineTo(-23,dy);for(let n of [-21,-13]){ctx.moveTo(n,dy);ctx.lineTo(n,dy+8)}ctx.stroke()
+ }
+ ctx.restore()
+}
+function pedestal(now){
+ ctx.save();ctx.scale(.625,.625);
+ let p=C(...KEY),x=Math.round(p.x*1.6),y=Math.round(p.y*1.6)-7;
+ ctx.translate(x,y);
+ halo(0,-2,75,'255,140,24',.28,.53);
+ for(let [h,w,d] of [[0,32,8],[8,24,22],[30,30,7],[37,27,3]]){
+ let a=w/2;
+ path([[-w,-h], [0,a-h],[0,a-h-d],[-w,-h-d]],'#735047','#231519',2);
+ path([[w,-h],[0,a-h],[0,a-h-d],[w,-h-d]],'#392936','#241524',2);
+ path([[-w,-h-d],[0,-a-h-d],[w,-h-d],[0,a-h-d]],h===37?'#705037':'#8c6853','#cd8a42',1)
+ }
+ for(let j of [-1,1])path([[j*13,-20],[j*18,-14],[j*13,-8],[j*8,-14]],'#e59926','#41201c',2);
+ if(!hasKey){
+ let h=-68+Math.sin(now/360)*3;
+ halo(0,h,74,'255,154,10',.57);halo(0,h,33,'255,187,26',.67);
+ goldKey(0,h,1.1);
+ for(let i=0;i<9;i++){let t=now*.0015+i*4.3;ctx.fillStyle='#ffec8c';ctx.globalAlpha=.5+.5*Math.sin(t*2);ctx.fillRect(Math.floor(34*Math.sin(t)),Math.floor(h+25*Math.cos(t*1.4)),2,3)}
+ }
+ ctx.restore()
+}
+function fence(x,y,side,t,post){
+ ctx.save();ctx.translate(x,y);ctx.transform(side,.5,0,1,0,0);
+ const r=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
+ r(-2,-2,57,5,'#170e19');r(0,2,54,1,'#ba8344');
+ ctx.save();ctx.beginPath();ctx.rect(-8,-100,70,100);ctx.clip();ctx.translate(0,Math.floor(t*93));
+ for(let j=0;j<4;j++){
+  let a=j*13+1;r(a,-64,6,66,'#0e0a14');r(a+1,-64,3,64,'#473c46');r(a+1,-64,1,64,'#aa8d75');
+  path([[a-2,-63],[a+3,-75],[a+8,-63],[a+3,-59]],'#493838','#170e18',1.5);
+  path([[a,-64],[a+3,-73],[a+3,-63]],'#e9af62');
+ }
+ for(let j of [-56,-14]){
+ r(0,j,55,9,'#130e1a');r(0,j+1,55,5,'#514553');r(0,j+1,55,1,'#cb9c67');
+ for(let a=2;a<54;a+=13){r(a,j+2,4,4,'#29171b');r(a,j+2,3,2,'#e1a344')}
+ }
+ if(post){
+ r(-5,-78,11,80,'#160d12');r(-3,-75,6,73,'#51404a');r(-3,-75,2,72,'#af784a');
+ for(let j of [-77,-68,-10]){r(-7,j,15,7,'#3f2420');r(-6,j,13,3,'#bc762f');r(-5,j,9,1,'#ffe69a')}
+ path([[-6,-78],[0,-89],[6,-78],[0,-74]],'#bc792d','#321619',1.5)
+ }
+ ctx.restore();ctx.restore()
+}
+function gateItems(items,now){
+ let v=sealed?Math.min(1,Math.max(0,(now-gateStart-80)/850)):0,t=v*v*(3-2*v);
+ let p=C(...KEY),x=Math.round(p.x*1.6),y=Math.round(p.y*1.6);
+ items.push({d:20.55,o:1,draw:()=>{ctx.save();ctx.scale(.625,.625);
+ fence(x,y-27,1,t,true);fence(x,y-27,-1,t,false);fence(x-54,y,-1,t,true);ctx.restore()}});
+ if(!hasKey)items.push({d:21,o:1,draw:()=>pedestal(now)});
+ items.push({d:22.45,o:1,draw:()=>{ctx.save();ctx.scale(.625,.625);fence(x-108,y+27,1,t,true);ctx.restore()}});
+}
+canvas.addEventListener('pointerdown',e=>{if(done||previewAt)return;const r=canvas.getBoundingClientRect();
  const sx=(e.clientX-r.left)/r.width*1085,sy=(e.clientY-r.top)/r.height*566;
  // a crate is clicked anywhere on its block; otherwise the floor cell under the pointer
  let x,y,hit=crates.find(c=>{const p=C(...c);return Math.abs(sx-p.x)<HW*.75&&sy<p.y+HH*.75&&sy>p.y-HH*.75-WALL*1.1;});
- if(hit)[x,y]=hit;else{const u=(sx-OX)/HW,v=(sy-OY)/HH;x=Math.floor((u+v)/2);y=Math.floor((v-u)/2);}
- const door=P(EXIT[0],EXIT[1]+.5);
+ if(hit)[x,y]=hit;else{[x,y]=nearest(sx,sy);}
+ const door={x:186,y:270};
  if(Math.abs(sx-door.x)<18&&sy<door.y&&sy>door.y-64)[x,y]=EXIT;
  if(!hit&&!hasKey&&Math.abs(sx-C(...KEY).x)<20&&(Math.abs(sy-C(...KEY).y)<14||(sealed&&Math.abs(sy-C(...KEY).y+28)<15)))[x,y]=KEY;
- if(same([x,y],KEY)&&!sealed){say('Mříž drží čtyři pečetě.');return;}
+ const kp=C(...KEY);
+ if(!hasKey&&Math.abs(sx-kp.x)<18&&sy>=kp.y-47&&sy<=kp.y+6)[x,y]=KEY;
+ if(inVault([x,y])&&!sealed){say('Mříž drží čtyři pečetě.');return;}
  if(!isFloor(x,y))return;
  if(same([x,y],EXIT)&&!hasKey){pending=[];locked();return;}
  const d=[x-hero[0],y-hero[1]];
@@ -132,45 +276,78 @@ const img=src=>{const i=new Image();i.src=src;return i;},ready=i=>i.complete&&i.
 const sprites={idle:img('assets/character/idle/00.png')};
 for(const d of ['walk_right','walk_left'])for(let i=0;i<10;i++)sprites[d+i]=img('assets/character/'+d+'/'+String(i).padStart(2,'0')+'.png');
 const STEP=150;
-ctx.scale(2,2);
-const vault=buildVault({walls,floor,goals,EXIT,k,P});
+ctx.scale(1.6,1.6);
+const oak=img('assets/props/crate_pixel.png');const art=img("assets/scene/torchlight.png");
+
+// Temporary QA control. The public game has no shortcut.
+let previewAt=0;
+if(new URLSearchParams(location.search).get('test')==='1'){
+ const btn=document.createElement('button');
+ btn.id='preview';btn.className='btn';btn.textContent='▶ Poslední tah';
+ btn.title='Test: přejít před poslední posun a přehrát jej';
+ btn.style.cssText='top:auto;bottom:2%;right:1.4%;color:#ffd892';
+ document.querySelector('#stage').appendChild(btn);
+ btn.onclick=()=>{
+  reset();
+  const steps={L:KEYS.a,R:KEYS.d,U:KEYS.w,D:KEYS.s};
+  for(const key of SOLUTION.slice(0,-1))if(!move(...steps[key])){reset();say('Ukázku se nepodařilo načíst.');return}
+  tween=null;hover=null;btn.blur();
+  previewAt=performance.now()+1200;
+  say('Poslední tah…');
+ };
+}
+function previewFrame(now){
+ if(!previewAt||now<previewAt)return;
+ previewAt=0;
+ const key={L:'a',R:'d',U:'w',D:'s'}[SOLUTION.at(-1)];
+ if(move(...KEYS[key])&&sealed){
+  tween.duration=460;
+  gateStart=now+430;
+ }
+}
 
 function frame(now){
- if(pending.length&&!busy(now)&&now-last>STEP){last=now;if(!move(...pending.shift()))pending=[];}
- ctx.drawImage(vault.base,0,0,1085,566);
- const t=tween?Math.min(1,(now-tween.t0)/STEP):1;if(tween&&t>=1)tween=null;
+ if(ready(art)&&ready(oak))previewFrame(now);
+ if(pending.length&&!busy(now)&&now-last>STEP&&(!unlocked||now-doorStart>730)&&(!sealed||now-gateStart>980)){last=now;if(!move(...pending.shift()))pending=[];}
+ if(!ready(art)||!ready(oak)){requestAnimationFrame(frame);return}ctx.drawImage(art,0,0,1085,566);
+ const t=tween?Math.min(1,Math.max(0,now-tween.t0)/(tween.duration||STEP)):1;if(tween&&t>=1)tween=null;
  const lerp=(a,b)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
- const items=vault.pieces.map(a=>({d:a.d,o:0,draw:()=>{
-   const im=hasKey?a.opened:a.closed;
-   ctx.drawImage(im,a.x/2,a.y/2,im.width/2,im.height/2);
- }}));
- if(!hasKey)items.push({d:KEY[0]+KEY[1],o:1,draw:()=>vault.treasure(ctx,C(...KEY),sealed,now)});
+ scenery(now);const items=[]; gateItems(items,now);
  crates.forEach((cell,i)=>{
    const p=tween?.crate?.i===i?lerp(tween.crate.from,tween.crate.to):cell;
    const on=goals.some(g=>same(g,cell));
    items.push({d:p[0]+p[1],o:1,draw:()=>{
      const q=C(...p);
-     ctx.save();ctx.shadowColor=on?'#ffad29':'#030209';ctx.shadowBlur=on?22:8;
-     ctx.drawImage(vault.crate,q.x-34,q.y-49,68,66);
+     ctx.save();
+     if(on)halo(q.x,q.y,42,'255,136,18',.7,.54);
+     ctx.fillStyle='#10080bbb';ctx.beginPath();ctx.ellipse(q.x,q.y,26,10,0,0,Math.PI*2);ctx.fill();
+     ctx.shadowColor=on?'#ffad29':'#030209';ctx.shadowBlur=on?22:8;
+     ctx.imageSmoothingEnabled=false;ctx.drawImage(oak,q.x-27,q.y-46,54,60);
+     if(on){ctx.shadowBlur=0;halo(q.x,q.y-32,15,'255,140,26',.8,.74);path([[q.x-6,q.y-32],[q.x,q.y-35],[q.x+6,q.y-32],[q.x,q.y-29]],'#ffe292','#99441c')}
      ctx.restore();
    }});
  });
  if(!done||tween){const p=tween?lerp(tween.from,tween.to):hero;items.push({d:p[0]+p[1],o:2,draw:()=>{
   const descent=Math.min(1,Math.max(0,1-(now-arrival)/1200));
   const c=C(...p);c.x+=descent*24;c.y-=descent*21;
-  const im=tween||descent?sprites[facing+(Math.floor(now/90)%10)]:sprites.idle,h=72-27*descent;
+  const im=tween||descent?sprites[facing+(Math.floor(now/90)%10)]:sprites.idle,h=64-18*descent;
   ctx.fillStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.ellipse(c.x,c.y,13,5.5,0,0,Math.PI*2);ctx.fill();
-  if(ready(im)){ctx.globalAlpha=Math.min(1,(1-descent)*5);const w=h*im.naturalWidth/im.naturalHeight;ctx.imageSmoothingEnabled=true;ctx.drawImage(im,c.x-w/2,c.y+4-h*.991,w,h);ctx.globalAlpha=1;ctx.imageSmoothingEnabled=false;}
+  if(ready(im)){ctx.globalAlpha=Math.min(1,(1-descent)*5);const w=h*im.naturalWidth/im.naturalHeight;ctx.imageSmoothingEnabled=false;ctx.shadowColor='#08040c';ctx.shadowBlur=6;ctx.drawImage(im,c.x-w/2,c.y+4-h*.991,w,h);ctx.shadowBlur=0;ctx.globalAlpha=1;ctx.imageSmoothingEnabled=false;}
   else{ctx.fillStyle='#e8e0f0';ctx.fillRect(c.x-8,c.y-40,16,40);}}});}
  items.sort((a,b)=>a.d-b.d||a.o-b.o);for(const it of items)it.draw();
- vault.light(ctx,now);
- ctx.fillStyle='#e7c591';ctx.font='15px Georgia';ctx.textAlign='left';ctx.textBaseline='top';
- ctx.fillText(`Pečetě  ${goals.filter(g=>crateAt(...g)!==-1).length}/4   ·   Tahy  ${moves}   ·   Posuny  ${pushes}`,14,14);
- ctx.font='13px Georgia';ctx.fillStyle='#b59470';
- ctx.fillText(done?'Sklepení je za tebou.':hasKey?'Klíč získán  ·  Projdi dveřmi':sealed?'Najdi zlatý klíč u dveří':'Šipky nebo kliknutí  ·  Z zpět  ·  R znovu',14,36);
+ ctx.save();
+ctx.translate(14,14);
+ctx.fillStyle='#f0c484';ctx.font='small-caps 17px Georgia';ctx.fillText('Měsíční sklepení',0,13);
+ctx.font='12px Georgia';ctx.fillStyle='#c19b73';
+ctx.fillText('Pečetě  '+goals.filter(g=>crateAt(...g)>=0).length+'/4     ·     Tahy  '+moves+'     ·     Posuny  '+pushes,0,34);
+ctx.restore();
+ctx.font='12px Georgia';ctx.fillStyle='#ac8861';ctx.fillText(done?'Sklepení je za tebou.':unlocked?'Projdi dveřmi':hasKey?'Odnes klíč ke dveřím vlevo':sealed?'Vezmi zlatý klíč vpravo dole':'Kliknutí nebo šipky   ·   Z zpět   ·   R znovu',14,547);
+if(hasKey&&!unlocked){goldKey(28,66,.59);ctx.fillStyle='#ffd88a';ctx.fillText('Zlatý klíč',49,70)}
+
  requestAnimationFrame(frame);}
-let last=0;const busy=now=>tween&&now-tween.t0<STEP;
-window.__core={SOLUTION,get state(){return {hero:[...hero],crates:crates.map(c=>[...c]),sealed,hasKey,done,moves,pushes};}};
+let last=0;const busy=now=>tween&&now-tween.t0<(tween.duration||STEP);
+window.__core={SOLUTION,route,C,get state(){return {hero:[...hero],crates:crates.map(c=>[...c]),sealed,hasKey,unlocked,done,moves,pushes};}};
 reset();requestAnimationFrame(frame);
 })();
 </script></body></html>
+
